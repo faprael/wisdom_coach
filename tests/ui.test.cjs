@@ -35,7 +35,13 @@ function start(saved,storageError=false){
 }
 const a=start(),e=a.els;
 const feedback=(x,i)=>x.els['feedback-buttons'].children[i];
-assert.equal(e.guess.value,"25");
+assert.equal(e.guess.value,"35");
+for(const model of Object.keys(C.models)){
+  const openers=C.quickRank(C.ALL,0,model);
+  assert.deepEqual(openers.map(o=>o.guess),[35,25,20]);
+}
+// Preserve the original 25-start regression scenario as a manual guess.
+a.input("25");
 assert.equal(e['card-combo'].children.length,4);
 assert.equal(e['actual-composition'].hidden,true);
 assert.equal(e['cards-metric'].hidden,true);
@@ -90,12 +96,12 @@ loaded.click('copy-suggestion');
 assert.equal(loaded.run('cardSum(actualCards)'),12);
 loaded.toggle(false);loaded.click('reset');
 assert.equal(loaded.run('history.length'),0);
-assert.equal(loaded.els.guess.value,'25');
+assert.equal(loaded.els.guess.value,'35');
 assert.equal(loaded.saved().model,'115');
 assert.equal(loaded.saved().trackCards,false);
 const legacy=start({history:[{guess:25,result:"high",cards:[10,10,5]}],model:"112"});
 assert.equal(legacy.els['track-cards'].checked,true);
-const noStore=start(undefined,true);assert.equal(noStore.els.guess.value,'25');
+const noStore=start(undefined,true);assert.equal(noStore.els.guess.value,'35');
 const b=start();b.toggle(true);
 for(let i=0;i<6;i++)b.els['card-picker'].children[0].click();
 assert.equal(b.run('actualCards.length'),5);
@@ -109,8 +115,19 @@ stale.reply({mode:"Exhaustive informative search",done:true,options:rank.options
 assert.equal(c.els.guess.value,newGuess);
 assert.equal(c.saved().model,'111');
 const d=start();d.els.recommendations.children[0].children[0].children[1].click();
-assert.equal(d.els.guess.value,'25');
-d.els.increment.click();assert.equal(d.els.guess.value,'26');d.els.decrement.click();assert.equal(d.els.guess.value,'25');
+assert.equal(d.els.guess.value,'35');
+d.els.increment.click();assert.equal(d.els.guess.value,'36');d.els.decrement.click();assert.equal(d.els.guess.value,'35');
 const alt=d.els.recommendations.children[2].children[0];
 alt.children[2].click();assert.equal(d.els.guess.value,String(alt.children[0].textContent));
-console.log("PASS: opener, all feedback types, exact-search worker response, actual card tracking, five-card limit, contradictory feedback, invalid guesses, completion, undo, model changes, session restore, reset, stale worker response, recommended and alternative move selection.");
+// Check each initial response with 35 as the actual default guess.
+const high=start();feedback(high,0).click();
+assert.equal(high.saved().history[0].guess,35);
+assert.equal(high.run('state().possible.length'),34);
+const low=start();feedback(low,1).click();
+assert.equal(low.saved().history[0].guess,35);
+assert.equal(low.run('state().possible.length'),15);
+const won=start();feedback(won,2).click();
+assert.equal(won.run('state().won'),true);
+assert.equal(won.run('state().prev'),35);
+won.click('reset');assert.equal(won.els.guess.value,'35');
+console.log("PASS: 35 opener, initial feedback and reset, all feedback types, exact-search worker response, actual card tracking, five-card limit, contradictory feedback, invalid guesses, completion, undo, model changes, session restore, reset, stale worker response, recommended and alternative move selection.");
