@@ -1,0 +1,9 @@
+{
+  "name": "praels-wisdom-coach",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A card-aware warmer/colder number-guessing companion.",
+  "scripts": {
+    "test": "node tests/ui.test.cjs"
+  }
+}
