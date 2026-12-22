@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#121527">
 <title>Prael's Wisdom Coach</title>
 <meta name="description" content="Track your guesses and feedback, narrow down the remaining numbers, and find efficient next guesses.">
-<link rel="stylesheet" href="style.css?v=miami-stable-1">
+<link rel="stylesheet" href="style.css?v=miami-glossary-1">
 </head>
 <body>
 <a class="skip-link" href="#recommendation-heading">Skip to next move</a>
@@ -78,6 +78,38 @@
           <div id="history"></div>
         </details>
         <details class="rules"><summary>Game rules and assumptions</summary><p>Targets are uniformly random from 1–50. You can use as many cards of any quality as you'd like, up to a maximum of 5 cards per guess. Equal distances count as colder. Cards spent counts only recorded cards; recommendations use the selected cost model.</p></details>
+        <details class="glossary">
+          <summary>Glossary</summary>
+          <dl class="glossary-list">
+            <dt>Card cost model</dt>
+            <dd>The three numbers assign a cost to each card in the quality ranges Q1–Q5, Q6–Q7 and Q8–Q10, respectively. The coach uses these weights to recommend efficient card combinations and guesses. Higher weights discourage using those qualities.
+              <table class="cost-model-table">
+                <caption>Cost per card by quality</caption>
+                <thead><tr><th scope="col">Model</th><th scope="col">Q1–5</th><th scope="col">Q6–7</th><th scope="col">Q8–10</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">1 : 1 : 1</th><td>1</td><td>1</td><td>1</td></tr>
+                  <tr><th scope="row">1 : 1 : 2</th><td>1</td><td>1</td><td>2</td></tr>
+                  <tr><th scope="row">1 : 1 : 5</th><td>1</td><td>1</td><td>5</td></tr>
+                  <tr><th scope="row">1 : 2 : 5</th><td>1</td><td>2</td><td>5</td></tr>
+                </tbody>
+              </table>
+            </dd>
+            <dt>Cost / Cost of this guess</dt>
+            <dd>The total weighted cost of the suggested cards for a single guess, not the number of cards. For example, Q5 + Q7 + Q8 makes 20 using three cards. In the 1 : 2 : 5 model, this combination costs 1 + 2 + 5 = 8. Lower cost is better under the selected model.</dd>
+            <dt>Expected cost to win / Cost to win</dt>
+            <dd>The estimated average total weighted cost from the proposed guess until the target is found, including the proposed guess and future moves. It assumes the remaining answers are equally likely and suggested cards are used. It excludes cards already spent and may be an estimate rather than a proven minimum.</dd>
+            <dt>Q8+ cards</dt>
+            <dd>Cards of quality 8, 9 or 10. Cost models with a higher third weight discourage their use when cheaper alternatives are available.</dd>
+            <dt>Cards spent</dt>
+            <dd>The number of actual cards recorded across completed guesses, regardless of their quality. This is shown when actual card tracking is enabled; unrecorded rounds are excluded.</dd>
+            <dt>Probe / Information only</dt>
+            <dd>A guess that cannot itself be the correct answer, but can help distinguish between the remaining possibilities through its warmer or colder feedback.</dd>
+            <dt>Feedback counts (W / C)</dt>
+            <dd>W means warmer and C means colder. The counts show how many remaining answers would produce each result, not how many cards are needed. A correct guess is counted separately.</dd>
+            <dt>Remaining possible answers</dt>
+            <dd>Numbers still consistent with every recorded result. A crossed-out number has been eliminated as the answer, but can still be used as a probe.</dd>
+          </dl>
+        </details>
       </aside>
     </div>
   </main>

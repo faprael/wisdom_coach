@@ -184,3 +184,16 @@ button,select{transition:background var(--speed) var(--ease),border-color var(--
   .option-action{min-width:44px}
 }
 @media(max-width:359px){.number-input input{height:92px}.option-row{grid-template-columns:34px 1fr 44px}}
+
+
+/* Compact, readable glossary inside the existing secondary details panel. */
+.glossary-list{margin:2px 0 17px;display:grid;gap:0;font-size:.875rem;line-height:1.6}
+.glossary-list dt{font-weight:650;color:var(--ink);margin:12px 0 3px}
+.glossary-list dt:first-child{margin-top:0}
+.glossary-list dd{margin:0;color:var(--secondary);min-width:0}
+.cost-model-table{width:100%;border-collapse:collapse;margin:10px 0 2px;font-variant-numeric:tabular-nums;line-height:1.4}
+.cost-model-table caption{text-align:left;color:var(--muted);font-size:.8125rem;margin-bottom:5px}
+.cost-model-table th,.cost-model-table td{padding:6px 5px;border-bottom:1px solid var(--line);text-align:center;font-size:.8125rem}
+.cost-model-table th:first-child{text-align:left;white-space:nowrap}
+.cost-model-table thead th{color:var(--secondary);font-weight:600}
+.cost-model-table tbody th{color:var(--ink);font-weight:550}
