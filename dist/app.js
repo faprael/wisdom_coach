@@ -175,7 +175,7 @@ function refresh(){
   }catch(_){searching=false;renderRecommendations("Quick information ranking",true);}
 }
 function reset(){
-  history=[];actualCards=[];autoFill=true;setError("");$("guess").value=25;saveSession();renderState();refresh();
+  history=[];actualCards=[];autoFill=true;setError("");$("guess").value=35;saveSession();renderState();refresh();
 }
 $("guess").addEventListener("input",()=>{autoFill=false;setError("");renderEntry();});
 $("increment").addEventListener("click",()=>{const g=currentGuess();if(Coach.validGuess(g)&&g<50)setGuess(g+1,true);});
@@ -191,6 +191,6 @@ for(let v=1;v<=10;v++){
 }
 $("copy-suggestion").addEventListener("click",()=>{const g=currentGuess();if(!trackCards||!Coach.validGuess(g)||state().won)return;actualCards=Coach.makeCosts(model)[g].cards.slice();autoFill=false;setError("");renderEntry();});
 $("clear-cards").addEventListener("click",()=>{actualCards=[];autoFill=false;setError("");renderEntry();});
-loadSession();$("guess").value=state().won?state().prev:25;
+loadSession();$("guess").value=state().won?state().prev:35;
 if(state().won){const r=history[history.length-1];actualCards=validCards(r.cards,r.guess)?r.cards.slice():[];}
 renderState();refresh();

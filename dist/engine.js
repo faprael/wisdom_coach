@@ -90,7 +90,7 @@ const Coach = (() => {
   }
   function quickRank(possible,p,model){
     const s=mask(possible),costs=makeCosts(model);
-    if(!p)return [25,35,20].map(g=>({guess:g,cost:costs[g].cost,count:costs[g].count,rare:costs[g].rare,cards:costs[g].cards,win:true,initial:true,n:50,high:g-1,low:50-g,expected:null}));
+    if(!p)return [35,25,20].map(g=>({guess:g,cost:costs[g].cost,count:costs[g].count,rare:costs[g].rare,cards:costs[g].cards,win:true,initial:true,n:50,high:g-1,low:50-g,expected:null}));
     if(possible.length===1){
       const g=possible[0]; return [{...option(s,g,p,costs),expected:costs[g].cost}];
     }
