@@ -197,3 +197,21 @@ button,select{transition:background var(--speed) var(--ease),border-color var(--
 .cost-model-table th:first-child{text-align:left;white-space:nowrap}
 .cost-model-table thead th{color:var(--secondary);font-weight:600}
 .cost-model-table tbody th{color:var(--ink);font-weight:550}
+
+
+/* Distance-band feedback; labels and counts also communicate every state. */
+:root{--burning:#FFB293;--freezing:#B9CAFF;--same:#D9C6FA}
+.feedback-buttons{grid-template-columns:repeat(4,minmax(0,1fr))}
+.feedback-buttons.opening{grid-template-columns:repeat(5,minmax(0,1fr))}
+.feedback-btn.burning,.feedback-tag.burning,.outcome-chip.burning{color:var(--burning)}
+.feedback-btn.warm,.feedback-tag.warm{color:var(--coral)}
+.feedback-btn.cold,.feedback-tag.cold{color:var(--cold)}
+.feedback-btn.freezing,.feedback-tag.freezing,.outcome-chip.freezing{color:var(--freezing)}
+.feedback-btn.same,.feedback-tag.same,.outcome-chip.same{color:var(--same)}
+.feedback-buttons .feedback-btn{font-size:clamp(.875rem,1.4vw,1rem)}
+.rules-update-note{font-size:.875rem;color:var(--secondary);line-height:1.5;padding:0 0 2px}
+@media (max-width:600px), (min-width:851px) and (max-width:1100px){
+  .feedback-buttons,.feedback-buttons.opening{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .feedback-buttons.opening .feedback-btn.correct{grid-column:1/-1;min-height:54px}
+  .feedback-buttons:not(.opening) .feedback-btn.correct{grid-column:auto}
+}

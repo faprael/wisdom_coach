@@ -1,15 +1,23 @@
 "use strict";
 const $=id=>document.getElementById(id);
-const STORE="guess-coach-session-v1";
+const STORE="guess-coach-session-v2";
+const OLD_STORE="guess-coach-session-v1";
 let history=[],actualCards=[],trackCards=false,model="112",worker=null,request=0,options=[],autoFill=true,searching=false;
-const labels={high:"Too high",low:"Too low",warmer:"Warmer",colder:"Colder",correct:"Correct"};
+const labels={burning:"Burning",warm:"Warm",cold:"Cold",freezing:"Freezing",warmer:"Warmer",colder:"Colder",same:"Same",correct:"Correct"};
 function loadSession(){
   try{
-    const x=JSON.parse(localStorage.getItem(STORE)||"null");
+    const saved=JSON.parse(localStorage.getItem(STORE)||"null");
+    // Old feedback cannot be translated accurately. Keep the original session
+    // untouched and transfer preferences only into the new ruleset.
+    const x=saved||JSON.parse(localStorage.getItem(OLD_STORE)||"null");
     if(!x)return;
     if(Coach.models[x.model])model=x.model;
-    if(Array.isArray(x.history)&&!Coach.snapshot(x.history).invalid)history=x.history.map(r=>({guess:r.guess,result:r.result,...(validCards(r.cards,r.guess)?{cards:r.cards}: {})}));
-    trackCards=typeof x.trackCards==="boolean"?x.trackCards:history.some(r=>validCards(r.cards,r.guess));
+    if(saved&&Array.isArray(x.history)&&!Coach.snapshot(x.history).invalid)history=x.history.map(r=>({guess:r.guess,result:r.result,...(validCards(r.cards,r.guess)?{cards:r.cards}: {})}));
+    trackCards=typeof x.trackCards==="boolean"?x.trackCards:Array.isArray(x.history)&&x.history.some(r=>validCards(r.cards,r.guess));
+    if(!saved){
+      if(Array.isArray(x.history)&&x.history.length) $("rules-update-note").hidden=false;
+      saveSession();
+    }
   }catch(_){}
 }
 function saveSession(){try{localStorage.setItem(STORE,JSON.stringify({history,model,trackCards}));}catch(_){}}
@@ -61,13 +69,14 @@ function renderEntry(){
   const ready=valid&&(!trackCards||validCards(actualCards,g));
   const o=valid?Coach.outcomes(possible,g,prev):null;
   const btns=$("feedback-buttons");btns.replaceChildren();
-  for(const r of prev?["warmer","colder","correct"]:["high","low","correct"]){
+  btns.classList.toggle("opening",!prev);
+  for(const r of Coach.feedbackKeys(prev)){
     const b=append(btns,"button","feedback-btn "+r,labels[r]);
     b.type="button";b.disabled=!ready||won;
     if(o)append(b,"small","",plural(o[r].length,"target"));
     b.addEventListener("click",()=>record(r));
   }
-  $("feedback-help").textContent=won?"":prev?"Compared with "+prev+": closer = warmer, further or equal = colder.":"Too high or too low refers to your guess.";
+  $("feedback-help").textContent=won?"":prev?"Compared with "+prev+": closer = warmer, further = colder, equal distance = same.":"Distance from the answer: Burning 1–4 · Warm 5–8 · Cold 9–14 · Freezing 15+.";
   $("feedback-help").hidden=won;
 }
 function renderActualCards(g,won){
@@ -131,15 +140,20 @@ function renderRecommendations(method,done){
   if(!options.length){append(target,"div","empty","Calculating potential next guesses…");return;}
   const best=options[0],card=append(target,"div","best"),top=append(card,"div","best-top"),group=append(top,"div","best-number");
   append(group,"strong","",best.guess);
-  const info=append(group,"div");append(info,"div","rec-tag",s.prev?best.win?"Recommended guess":"Recommended probe":"Suggested opener");
+  const info=append(group,"div");append(info,"div","rec-tag",s.prev?best.win?"Recommended guess":"Recommended probe":"Recommended opener");
   if(s.prev&&!best.win)append(info,"p","","Information only");
   const b=append(top,"button","use-button","Use guess");b.addEventListener("click",()=>useGuess(best.guess));
   const details=append(card,"div","best-details");
   const d1=append(details,"div");append(d1,"span","","Cards for this guess");append(d1,"strong","",best.count+" · "+plural(best.rare,"Q8+ card"));
   const d2=append(details,"div");append(d2,"span","",best.expected!=null?"Expected cost to win":"Cost of this guess");append(d2,"strong","",best.expected!=null?best.expected.toFixed(2):best.cost);
   const outcomes=append(card,"div","outcome-summary");
-  if(!s.prev){append(outcomes,"span","outcome-chip",best.high+" lower");append(outcomes,"span","outcome-chip",best.low+" higher");}
-  else {append(outcomes,"span","outcome-chip warm",best.nw+" warmer");append(outcomes,"span","outcome-chip cold",best.nc+" colder");}
+  if(!s.prev){
+    for(const key of ["burning","warm","cold","freezing"])append(outcomes,"span","outcome-chip "+key,best[key]+" "+key);
+  }else{
+    append(outcomes,"span","outcome-chip warm",best.nw+" warmer");
+    append(outcomes,"span","outcome-chip cold",best.nc+" colder");
+    append(outcomes,"span","outcome-chip same",best.ns+" same");
+  }
   append(outcomes,"span","outcome-chip correct",(best.win?1:0)+" correct");
   if(options.length>1){
     const a=append(target,"div","alt-title");append(a,"span","","Other potential guesses");
@@ -148,7 +162,7 @@ function renderRecommendations(method,done){
       const row=append(list,"div","option-row");append(row,"div","option-number",o.guess);
       const label=append(row,"div","option-info");
       append(label,"strong","",o.expected!=null?"Cost to win: "+o.expected.toFixed(2):o.count+" cards · Cost: "+o.cost);
-      append(label,"span","",s.prev?o.nw+" W / "+o.nc+" C · "+(o.win?"Possible target":"Probe"):(o.high+" lower / "+o.low+" higher"));
+      append(label,"span","",s.prev?o.nw+" W / "+o.nc+" C / "+o.ns+" S · "+(o.win?"Possible target":"Probe"):(o.burning+" B / "+o.warm+" W / "+o.cold+" C / "+o.freezing+" F"));
       const btn=append(row,"button","option-action","Use");btn.setAttribute("aria-label","Use guess "+o.guess);btn.addEventListener("click",()=>useGuess(o.guess));
     }
   }
@@ -162,7 +176,7 @@ function refresh(){
   if(!s.prev||s.possible.length<=1){renderRecommendations(s.prev?"Target determined":"Opening strategy",true);return;}
   searching=true;renderRecommendations("Quick information ranking",false);
   try{
-    worker=new Worker("worker.js");
+    worker=new Worker("worker.js?v=optimal-openers-1");
     worker.onmessage=e=>{
       const data=e.data;if(data.id!==request)return;
       options=data.options||options;
@@ -175,7 +189,8 @@ function refresh(){
   }catch(_){searching=false;renderRecommendations("Quick information ranking",true);}
 }
 function reset(){
-  history=[];actualCards=[];autoFill=true;setError("");$("guess").value=35;saveSession();renderState();refresh();
+  $("rules-update-note").hidden=true;
+  history=[];actualCards=[];autoFill=true;setError("");$("guess").value=Coach.defaultOpener(model);saveSession();renderState();refresh();
 }
 $("guess").addEventListener("input",()=>{autoFill=false;setError("");renderEntry();});
 $("increment").addEventListener("click",()=>{const g=currentGuess();if(Coach.validGuess(g)&&g<50)setGuess(g+1,true);});
@@ -191,6 +206,6 @@ for(let v=1;v<=10;v++){
 }
 $("copy-suggestion").addEventListener("click",()=>{const g=currentGuess();if(!trackCards||!Coach.validGuess(g)||state().won)return;actualCards=Coach.makeCosts(model)[g].cards.slice();autoFill=false;setError("");renderEntry();});
 $("clear-cards").addEventListener("click",()=>{actualCards=[];autoFill=false;setError("");renderEntry();});
-loadSession();$("guess").value=state().won?state().prev:35;
+loadSession();$("guess").value=state().won?state().prev:Coach.defaultOpener(model);
 if(state().won){const r=history[history.length-1];actualCards=validCards(r.cards,r.guess)?r.cards.slice():[];}
 renderState();refresh();

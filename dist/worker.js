@@ -1,11 +1,11 @@
 "use strict";
-importScripts("engine.js");
+importScripts("engine.js?v=optimal-openers-1");
 self.onmessage = ({data}) => {
   const {id,possible,prev,model}=data;
   try {
     const n=possible.length;
     const quick=Coach.quickRank(possible,prev,model);
-    self.postMessage({id,options:quick,mode:prev?"Quick information ranking":"Suggested opening",done:!prev||n<=1});
+    self.postMessage({id,options:quick,mode:prev?"Quick information ranking":"Optimised opening",done:!prev||n<=1});
     if(!prev||n<=1)return;
     const fast=Coach.rank(possible,prev,model,{beam:n>28?5:8,exactBelow:7,maxDepth:n>28?5:Infinity,ms:1300});
     if(fast)self.postMessage({id,options:fast.options,mode:fast.exact?"Exhaustive informative search":fast.approximate?"Estimated lookahead":"Cost-optimised lookahead",done:fast.exact||n>26});
