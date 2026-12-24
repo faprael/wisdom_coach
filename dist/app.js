@@ -1,21 +1,24 @@
 "use strict";
 const $=id=>document.getElementById(id);
-const STORE="guess-coach-session-v2";
+const STORE="guess-coach-session-v3";
+const PREVIOUS_STORE="guess-coach-session-v2";
 const OLD_STORE="guess-coach-session-v1";
 let history=[],actualCards=[],trackCards=false,model="112",worker=null,request=0,options=[],autoFill=true,searching=false;
 const labels={burning:"Burning",warm:"Warm",cold:"Cold",freezing:"Freezing",warmer:"Warmer",colder:"Colder",same:"Same",correct:"Correct"};
 function loadSession(){
   try{
     const saved=JSON.parse(localStorage.getItem(STORE)||"null");
-    // Old feedback cannot be translated accurately. Keep the original session
-    // untouched and transfer preferences only into the new ruleset.
-    const x=saved||JSON.parse(localStorage.getItem(OLD_STORE)||"null");
+    // Only the Cold/Freezing opening boundary changed from v2. Preserve
+    // compatible histories and preferences without modifying old records.
+    const previous=saved?null:JSON.parse(localStorage.getItem(PREVIOUS_STORE)||"null");
+    const x=saved||previous||JSON.parse(localStorage.getItem(OLD_STORE)||"null");
     if(!x)return;
     if(Coach.models[x.model])model=x.model;
-    if(saved&&Array.isArray(x.history)&&!Coach.snapshot(x.history).invalid)history=x.history.map(r=>({guess:r.guess,result:r.result,...(validCards(r.cards,r.guess)?{cards:r.cards}: {})}));
+    const compatible=!!(saved||previous&&(!x.history?.length||["burning","warm","correct"].includes(x.history[0]?.result)));
+    if(compatible&&Array.isArray(x.history)&&!Coach.snapshot(x.history).invalid)history=x.history.map(r=>({guess:r.guess,result:r.result,...(validCards(r.cards,r.guess)?{cards:r.cards}: {})}));
     trackCards=typeof x.trackCards==="boolean"?x.trackCards:Array.isArray(x.history)&&x.history.some(r=>validCards(r.cards,r.guess));
     if(!saved){
-      if(Array.isArray(x.history)&&x.history.length) $("rules-update-note").hidden=false;
+      if(Array.isArray(x.history)&&x.history.length&&!history.length) $("rules-update-note").hidden=false;
       saveSession();
     }
   }catch(_){}
@@ -76,7 +79,7 @@ function renderEntry(){
     if(o)append(b,"small","",plural(o[r].length,"target"));
     b.addEventListener("click",()=>record(r));
   }
-  $("feedback-help").textContent=won?"":prev?"Compared with "+prev+": closer = warmer, further = colder, equal distance = same.":"Distance from the answer: Burning 1–4 · Warm 5–8 · Cold 9–14 · Freezing 15+.";
+  $("feedback-help").textContent=won?"":prev?"Compared with "+prev+": closer = warmer, further = colder, equal distance = same.":"Distance from the answer: Burning 1–4 · Warm 5–8 · Cold 9–15 · Freezing 16+.";
   $("feedback-help").hidden=won;
 }
 function renderActualCards(g,won){
@@ -176,7 +179,7 @@ function refresh(){
   if(!s.prev||s.possible.length<=1){renderRecommendations(s.prev?"Target determined":"Opening strategy",true);return;}
   searching=true;renderRecommendations("Quick information ranking",false);
   try{
-    worker=new Worker("worker.js?v=optimal-openers-1");
+    worker=new Worker("worker.js?v=cold15-1");
     worker.onmessage=e=>{
       const data=e.data;if(data.id!==request)return;
       options=data.options||options;

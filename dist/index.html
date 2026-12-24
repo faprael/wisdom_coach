@@ -59,7 +59,7 @@
           <div class="card-spend" id="cards-metric" hidden><span>Cards spent <strong id="card-count">0</strong></span><small id="rare-count">0 Q8+ cards</small></div>
         </section>
         <div class="feedback-title"><h3>Record feedback</h3></div>
-        <div id="feedback-help" class="helper">Distance from the answer: Burning 1–4 · Warm 5–8 · Cold 9–14 · Freezing 15+.</div>
+        <div id="feedback-help" class="helper">Distance from the answer: Burning 1–4 · Warm 5–8 · Cold 9–15 · Freezing 16+.</div>
         <div id="feedback-buttons" class="feedback-buttons opening"></div>
         <div id="error" role="alert" class="error" hidden></div>
       </section>
@@ -78,7 +78,7 @@
           <summary class="history-summary"><span id="history-heading">Guess history</span><span id="history-count" class="muted">0 guesses</span></summary>
           <div id="history"></div>
         </details>
-        <details class="rules"><summary>Game rules and assumptions</summary><p>Targets are uniformly random from 1–50. You can use as many cards of any quality as you'd like, up to a maximum of 5 cards per guess. A first guess gets Burning (1–4 away), Warm (5–8 away), Cold (9–14 away) or Freezing (15+ away). For subsequent guesses, Warmer means closer than the previous guess, Colder means further away, and Same means exactly the same distance. A correct guess always wins. Cards spent counts only recorded cards; recommendations use the selected cost model.</p></details>
+        <details class="rules"><summary>Game rules and assumptions</summary><p>Targets are uniformly random from 1–50. You can use as many cards of any quality as you'd like, up to a maximum of 5 cards per guess. A first guess gets Burning (1–4 away), Warm (5–8 away), Cold (9–15 away) or Freezing (16+ away). For subsequent guesses, Warmer means closer than the previous guess, Colder means further away, and Same means exactly the same distance. A correct guess always wins. Cards spent counts only recorded cards; recommendations use the selected cost model.</p></details>
         <details class="glossary">
           <summary>Glossary</summary>
           <dl class="glossary-list">
@@ -106,7 +106,7 @@
             <dt>Probe / Information only</dt>
             <dd>A guess that cannot itself be the correct answer, but can help distinguish between the remaining possibilities through its warmer, colder or same feedback.</dd>
             <dt>Opening feedback (B / W / C / F)</dt>
-            <dd>Burning (B): 1–4 away; Warm (W): 5–8; Cold (C): 9–14; Freezing (F): 15 or more. The distances are absolute, whether the guess is above or below the answer. An exact match gives Correct.</dd>
+            <dd>Burning (B): 1–4 away; Warm (W): 5–8; Cold (C): 9–15; Freezing (F): 16 or more. The distances are absolute, whether the guess is above or below the answer. An exact match gives Correct.</dd>
             <dt>Later feedback (W / C / S)</dt>
             <dd>Warmer (W) means closer than the previous guess, Colder (C) means further away, and Same (S) means equally far away. The counts on recommendations and feedback buttons show how many remaining answers would produce each result, not how many cards are needed. Correct is counted separately.</dd>
             <dt>Remaining possible answers</dt>
@@ -117,7 +117,7 @@
     </div>
   </main>
 </div>
-<script src="engine.js?v=optimal-openers-1"></script>
-<script src="app.js?v=optimal-openers-1"></script>
+<script src="engine.js?v=cold15-1"></script>
+<script src="app.js?v=cold15-1"></script>
 </body>
 </html>

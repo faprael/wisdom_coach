@@ -5,7 +5,7 @@ A responsive, browser-based game companion for finding a hidden number from 1 to
 ## Features
 
 - Recommended and alternative guesses, with selectable card-cost models.
-- Opening feedback: Burning (1–4 away), Warm (5–8 away), Cold (9–14 away), or Freezing (15+ away). An exact match is Correct.
+- Opening feedback: Burning (1–4 away), Warm (5–8 away), Cold (9–15 away), or Freezing (16+ away). An exact match is Correct.
 - From the second guess onward: Warmer, Colder, Same (equal distance), or Correct.
 - Suggested combinations of one to five cards with values from 1 to 10.
 - Optional actual-card tracking, including Q8+ cards and cards spent.
@@ -18,10 +18,10 @@ The five opening recommendations for each model were calculated offline across a
 
 | Model | Default opener | Expected total cost |
 | --- | ---: | ---: |
-| 1:1:1 | 30 | 11.02 |
+| 1:1:1 | 30 | 10.98 |
 | 1:1:2 | 28 | 16.24 |
-| 1:1:5 | 34 | 22.66 |
-| 1:2:5 | 31 | 30.18 |
+| 1:1:5 | 33 | 23.20 |
+| 1:2:5 | 25 | 29.98 |
 
 The app selects the opener according to the current model and retains manually chosen guesses. Later browser recommendations are still time-bounded and may be estimates.
 
@@ -97,6 +97,6 @@ README.md
 
 ## Data and deployment notes
 
-All game data stays in the browser's local storage. The new feedback rules use a new session key; the previous rules' stored history remains untouched and preference settings are carried forward. Existing games start fresh because the old feedback cannot be translated reliably. Data from the original hosted version does not automatically transfer to the new GitHub Pages origin. No external libraries or services are required to play.
+All game data stays in the browser's local storage. The new feedback rules use a new session key; the previous rules' stored history remains untouched and preference settings are carried forward. Games saved under the 9–14 Cold band with Burning, Warm or Correct opening feedback can continue. Games with a Cold or Freezing opening, and games from the original higher/lower rules, start fresh because boundary feedback cannot be translated reliably. Data from the original hosted version does not automatically transfer to the new GitHub Pages origin. No external libraries or services are required to play.
 
 The solver and interface implement the revised feedback rules. No installable PWA features have been added.

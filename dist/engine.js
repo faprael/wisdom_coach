@@ -26,7 +26,7 @@ const Coach = (() => {
   function feedback(t,g,p) {
     if(t===g)return "correct";
     const d=Math.abs(t-g);
-    if(!p)return d<=4?"burning":d<=8?"warm":d<=14?"cold":"freezing";
+    if(!p)return d<=4?"burning":d<=8?"warm":d<=15?"cold":"freezing";
     const previous=Math.abs(t-p);
     return d<previous?"warmer":d>previous?"colder":"same";
   }
@@ -43,10 +43,10 @@ const Coach = (() => {
   };
   // Tie-break equal expected costs by Q8+ usage, then by number of guesses.
   const optimalOpeners={
-    "111":[[30,551],[29,561],[28,562],[27,571],[20,577]],
-    "112":[[28,812],[27,828],[31,832],[26,832],[32,835]],
-    "115":[[34,1133],[35,1145],[32,1146],[33,1149],[31,1153]],
-    "125":[[31,1509],[29,1516],[27,1521],[25,1523],[28,1536]]
+    "111":[[30,549],[28,558],[29,560],[27,567],[20,572]],
+    "112":[[28,812],[27,823],[26,829],[25,837],[31,840]],
+    "115":[[33,1160],[31,1163],[32,1165],[30,1171],[28,1175]],
+    "125":[[25,1499],[27,1505],[29,1516],[31,1526],[28,1528]]
   };
   function defaultOpener(model){return optimalOpeners[model][0][0];}
   const comboCache=new Map();

@@ -1,5 +1,5 @@
 "use strict";
-importScripts("engine.js?v=optimal-openers-1");
+importScripts("engine.js?v=cold15-1");
 self.onmessage = ({data}) => {
   const {id,possible,prev,model}=data;
   try {

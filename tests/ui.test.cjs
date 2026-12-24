@@ -5,7 +5,7 @@ const root=path.join(__dirname,'..','dist');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const code=fs.readFileSync(path.join(root,'engine.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'app.js'),'utf8');
 const C=require(path.join(root,'engine.js'));
-function start(saved,storageError=false,legacy){
+function start(saved,storageError=false,legacy,previous){
   let doc;
   class El {
     constructor(){this.children=[];this.style={};this.value="";this.disabled=false;this.hidden=false;this.checked=false;this.open=false;this.events={};this.dataset={};this.attrs={};this.textContent="";this.className="";this.sub={};this.classList={toggle:(c,yes)=>{const x=new Set(this.className.split(/\s+/));yes?x.add(c):x.delete(c);this.className=[...x].join(' ');}};}
@@ -24,22 +24,24 @@ function start(saved,storageError=false,legacy){
     close(){this.open=false;this.events.close?.()}
   }
   const els=Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(x=>[x[1],new El()]));
+  els["rules-update-note"].hidden=true;
   const radios=["112","111","115","125"].map(v=>{const e=new El();e.value=v;return e});
-  const storage=new Map(saved===undefined?[]:[['guess-coach-session-v2',typeof saved==='string'?saved:JSON.stringify(saved)]]);
+  const storage=new Map(saved===undefined?[]:[['guess-coach-session-v3',typeof saved==='string'?saved:JSON.stringify(saved)]]);
   if(legacy!==undefined)storage.set('guess-coach-session-v1',JSON.stringify(legacy));
+  if(previous!==undefined)storage.set('guess-coach-session-v2',JSON.stringify(previous));
   doc={getElementById:id=>els[id],createElement:()=>new El(),activeElement:null,querySelectorAll:()=>radios,querySelector:()=>radios.find(r=>r.checked)};
   const workers=[];let tasks=new Map(),timerId=0;
   class W{constructor(){workers.push(this)} terminate(){this.terminated=true} postMessage(x){this.request=x} reply(x){this.onmessage?.({data:{id:this.request.id,...x}})}}
   const context=vm.createContext({document:doc,window:{innerHeight:900},localStorage:{getItem:k=>{if(storageError)throw Error();return storage.get(k)},setItem:(k,v)=>{if(storageError)throw Error();storage.set(k,v)}},console,performance,Worker:W,setTimeout:f=>{tasks.set(++timerId,f);return timerId},clearTimeout:id=>tasks.delete(id)});
   vm.runInContext(code,context);
-  return {els,storage,radios,workers,run:s=>vm.runInContext(s,context),flush:()=>{for(const [id,f]of [...tasks]){tasks.delete(id);f()}},click:id=>els[id].click(),input:v=>{els.guess.value=v;els.guess.events.input()},toggle:v=>{els['track-cards'].checked=v;els['track-cards'].change()},setModel:m=>{els.model.value=m;els.model.change()},saved:()=>JSON.parse(storage.get('guess-coach-session-v2')||'null')};
+  return {els,storage,radios,workers,run:s=>vm.runInContext(s,context),flush:()=>{for(const [id,f]of [...tasks]){tasks.delete(id);f()}},click:id=>els[id].click(),input:v=>{els.guess.value=v;els.guess.events.input()},toggle:v=>{els['track-cards'].checked=v;els['track-cards'].change()},setModel:m=>{els.model.value=m;els.model.change()},saved:()=>JSON.parse(storage.get('guess-coach-session-v3')||'null')};
 }
 
 // Independently check every target, guess and previous guess, including ties.
 const expected=(t,g,p)=>{
   if(t===g)return 'correct';
   const d=Math.abs(t-g);
-  if(!p)return d<=4?'burning':d<=8?'warm':d<=14?'cold':'freezing';
+  if(!p)return d<=4?'burning':d<=8?'warm':d<=15?'cold':'freezing';
   const diff=d-Math.abs(t-p);
   return diff<0?'warmer':diff>0?'colder':'same';
 };
@@ -64,10 +66,10 @@ assert.equal(e['cards-metric'].hidden,true);
 assert.equal(e['number-grid'].children.length,50);
 assert.deepEqual(e['feedback-buttons'].children.map(b=>b.textContent),['Burning','Warm','Cold','Freezing','Correct']);
 const openerTable={
-  "111":[[30,11.02],[29,11.22],[28,11.24],[27,11.42],[20,11.54]],
-  "112":[[28,16.24],[27,16.56],[31,16.64],[26,16.64],[32,16.70]],
-  "115":[[34,22.66],[35,22.90],[32,22.92],[33,22.98],[31,23.06]],
-  "125":[[31,30.18],[29,30.32],[27,30.42],[25,30.46],[28,30.72]]
+  "111":[[30,10.98],[28,11.16],[29,11.2],[27,11.34],[20,11.44]],
+  "112":[[28,16.24],[27,16.46],[26,16.58],[25,16.74],[31,16.8]],
+  "115":[[33,23.2],[31,23.26],[32,23.3],[30,23.42],[28,23.5]],
+  "125":[[25,29.98],[27,30.1],[29,30.32],[31,30.52],[28,30.56]]
 };
 for(const model of Object.keys(C.models)){
   const openers=C.quickRank(C.ALL,0,model);
@@ -76,10 +78,10 @@ for(const model of Object.keys(C.models)){
   assert.equal(Number(entry.els.guess.value),openerTable[model][0][0]);
   entry.click('reset');assert.equal(Number(entry.els.guess.value),openerTable[model][0][0]);
   const restored=start(entry.saved());assert.equal(Number(restored.els.guess.value),openerTable[model][0][0]);
-  assert.deepEqual([openers[0].burning,openers[0].warm,openers[0].cold,openers[0].freezing],[8,8,12,21]);
+  assert.deepEqual([openers[0].burning,openers[0].warm,openers[0].cold,openers[0].freezing],[8,8,14,19]);
 }
 const manual=start();manual.input('29');manual.setModel('115');assert.equal(manual.els.guess.value,'29');
-for(const [r,n] of Object.entries({burning:8,warm:8,cold:12,freezing:21})){
+for(const [r,n] of Object.entries({burning:8,warm:8,cold:14,freezing:19})){
   const x=start();record(x,r);
   assert.equal(x.run('state().possible.length'),n);
   assert.equal(x.saved().history[0].guess,28);
@@ -117,7 +119,7 @@ loaded.setModel('115');assert.equal(loaded.els.guess.value,'33');assert.equal(lo
 loaded.toggle(true);assert.equal(loaded.els['card-count'].textContent,4);assert.match(loaded.els['rare-count'].textContent,/1 round not recorded/);
 loaded.click('copy-suggestion');assert.equal(loaded.run('cardSum(actualCards)'),33);
 loaded.toggle(false);loaded.click('reset');assert.equal(loaded.run('history.length'),0);
-assert.equal(loaded.els.guess.value,'34');assert.equal(loaded.saved().model,'115');assert.equal(loaded.saved().trackCards,false);
+assert.equal(loaded.els.guess.value,'33');assert.equal(loaded.saved().model,'115');assert.equal(loaded.saved().trackCards,false);
 
 // Strict warmer/colder and ties on repeated guesses, including odd midpoints.
 const warm=start();warm.input('35');record(warm,'burning');warm.input('31');record(warm,'warmer');assert.equal(possible(warm),'32');
@@ -133,6 +135,24 @@ assert.equal(migrated.els['track-cards'].checked,true);
 assert.equal(migrated.els['rules-update-note'].hidden,false);
 assert.equal(migrated.run('history.length'),0);assert.equal(migrated.saved().model,'115');
 assert.deepEqual(JSON.parse(migrated.storage.get('guess-coach-session-v1')),old);
+// v2 used Cold 9–14 and Freezing 15+. Preserve only compatible
+// opening histories; never reinterpret an old boundary result.
+for(const result of ['burning','warm','correct','cold','freezing']){
+  const prev={history:[{guess:28,result,cards:[7,7,7,7]}],model:'112',trackCards:true};
+  const m=start(undefined,false,undefined,prev);
+  const compatible=['burning','warm','correct'].includes(result);
+  assert.equal(m.run('history.length'),compatible?1:0);
+  assert.equal(m.els['rules-update-note'].hidden,compatible);
+  assert.equal(m.saved().trackCards,true);
+  assert.deepEqual(JSON.parse(m.storage.get('guess-coach-session-v2')),prev);
+  assert.deepEqual(m.saved().history,compatible?prev.history:[]);
+}
+for(const g of [17,28,34]){
+  for(const t of C.ALL){
+    const d=Math.abs(t-g);
+    if(d===15||d===16)assert.equal(C.feedback(t,g,0),d===15?'cold':'freezing');
+  }
+}
 const noStore=start(undefined,true);assert.equal(noStore.els.guess.value,'28');
 const b=start();b.toggle(true);
 for(let i=0;i<6;i++)b.els['card-picker'].children[0].click();
