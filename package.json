@@ -1,8 +1,8 @@
 {
   "name": "praels-wisdom-coach",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "A card-aware warmer/colder number-guessing companion.",
+  "description": "Miami '86 — a four-game card strategy companion.",
   "scripts": {
     "test": "node tests/ui.test.cjs"
   }

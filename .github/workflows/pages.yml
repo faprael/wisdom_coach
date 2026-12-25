@@ -28,9 +28,9 @@ jobs:
         run: npm test
       - name: Validate JavaScript
         run: |
-          node --check dist/app.js
-          node --check dist/engine.js
-          node --check dist/worker.js
+          for file in dist/*.js; do
+            node --check "$file"
+          done
 
   publish:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

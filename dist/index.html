@@ -3,20 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#121527">
-<title>Prael's Wisdom Coach</title>
-<meta name="description" content="Track your guesses and feedback, narrow down the remaining numbers, and find efficient next guesses.">
-<link rel="stylesheet" href="style.css?v=distance-bands-1">
+<meta name="theme-color" content="#111326">
+<title>Prael's Wisdom Coach — Miami Preview</title>
+<meta name="description" content="Solve three- and four-card sequences, Higher or Lower, and Hot &amp; Cold with efficient recommendations.">
+<link rel="stylesheet" href="style.css?v=game-subtitles-1">
+<link rel="stylesheet" href="miami.css?v=1">
 </head>
 <body>
-<a class="skip-link" href="#recommendation-heading">Skip to next move</a>
+<a id="skip-game" class="skip-link" href="#recommendation-heading">Skip to next move</a>
 <div class="shell">
   <header class="header">
     <div class="brand">
       <div class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-      <div><h1>Prael's Wisdom Coach</h1><p>Burning to freezing · 1–50</p></div>
+      <div><h1><em>Prael’s</em><span>Wisdom Coach</span></h1><p id="brand-subtitle">Burning to freezing · 1–50</p></div>
     </div>
-    <div class="toolbar">
+    <div class="game-switch" role="group" aria-label="Choose game">
+      <button type="button" id="mode-sequence" aria-pressed="false" aria-controls="sequence-game"><span aria-hidden="true" class="mode-icon cards-three"><i></i><i></i><i></i><i></i></span><span class="game-switch-name">3-card sequence</span><span class="game-switch-subtitle">Games 1–4</span></button>
+      <button type="button" id="mode-sequence4" aria-pressed="false" aria-controls="sequence4-game"><span aria-hidden="true" class="mode-icon cards-four"><i></i><i></i><i></i><i></i></span><span class="game-switch-name">4-card sequence</span><span class="game-switch-subtitle">Game 5</span></button>
+      <button type="button" id="mode-higher-lower" aria-pressed="false" aria-controls="higher-lower-game"><span aria-hidden="true" class="mode-icon hi-lo"><i></i><i></i><i></i><i></i></span><span class="game-switch-name">Higher or Lower</span><span class="game-switch-subtitle">Games 6–9</span></button>
+      <button type="button" id="mode-hot" aria-pressed="true" aria-controls="hot-game"><span aria-hidden="true" class="mode-icon temperature"><i></i><i></i><i></i><i></i></span><span class="game-switch-name">Hot &amp; Cold</span><span class="game-switch-subtitle">Game 10</span></button>
+    </div>
+    <div class="toolbar" id="hot-toolbar">
       <label class="model-field"><span>Card cost model</span><select id="model" aria-label="Card cost model">
         <option value="112">1 : 1 : 2 · Balanced</option>
         <option value="111">1 : 1 : 1 · Fewest cards</option>
@@ -25,18 +32,35 @@
       </select></label>
       <button class="secondary" id="reset">New game</button>
     </div>
+    <div class="toolbar sequence-toolbar" id="sequence-toolbar" hidden>
+      <button class="secondary" type="button" id="seq-reset">New game</button>
+    </div>
+    <div class="toolbar sequence-toolbar" id="sequence4-toolbar" hidden>
+      <button class="secondary" type="button" id="seq4-reset">New game</button>
+    </div>
+    <div class="toolbar sequence-toolbar" id="higher-lower-toolbar" hidden>
+      <button class="secondary" type="button" id="hl-reset">New game</button>
+    </div>
   </header>
 
-  <main class="workspace">
+  <main class="workspace" id="hot-game">
     <p id="rules-update-note" class="rules-update-note" role="status" hidden>The feedback rules have changed. A new game has been started using your existing card preferences; previous rounds were recorded under the old rules.</p>
+    <div class="game-status" id="hot-game-status" role="group" aria-label="Game progress">
+      <div><span>Round</span><strong id="hot-status-round">—</strong></div>
+      <div><span>Guesses made</span><strong id="hot-status-guesses">—</strong></div>
+      <div><span>Actual cards spent</span><strong id="hot-status-spent">—</strong><small id="hot-status-spent-note" hidden></small></div>
+      <div><span>Remaining</span><strong id="hot-status-remaining">—</strong></div>
+      <div><span>Expected cost to finish</span><strong id="hot-status-finish">—</strong><small id="hot-status-finish-note" hidden></small></div>
+    </div>
     <div class="gameplay">
       <section class="recommendation-panel" aria-labelledby="recommendation-heading">
-        <div class="panel-heading"><h2 id="recommendation-heading" tabindex="-1">Next best guesses</h2><span id="search-status" class="search-status" role="status" hidden></span></div>
+        <div class="panel-heading"><span class="stage-label">01 · Review</span><h2 id="recommendation-heading" tabindex="-1">Next best guesses</h2><span id="search-status" class="search-status" role="status" hidden></span></div>
         <div id="recommendations" aria-live="polite"></div>
       </section>
 
       <section class="entry-panel" aria-labelledby="entry-heading">
-        <div class="panel-heading"><h2 id="entry-heading">Round 1 · Log a guess</h2><button class="text-button" id="undo" disabled>Undo last</button></div>
+        <div class="panel-heading entry-stage"><span class="stage-label">02 · Prepare</span><h2 id="entry-heading">Round 1 · Log a guess</h2><button class="text-button" id="undo" disabled>Undo last</button></div>
+        <p id="hot-guess-status" class="guess-status" role="status" hidden></p>
         <div class="entry">
           <div class="guess-field">
             <label for="guess">Your guess</label>
@@ -58,8 +82,8 @@
           <div hidden><span>Guesses recorded</span><strong id="guess-count">0</strong><small id="last-guess">No guesses yet</small></div>
           <div class="card-spend" id="cards-metric" hidden><span>Cards spent <strong id="card-count">0</strong></span><small id="rare-count">0 Q8+ cards</small></div>
         </section>
-        <div class="feedback-title"><h3>Record feedback</h3></div>
-        <div id="feedback-help" class="helper">Distance from the answer: Burning 1–4 · Warm 5–8 · Cold 9–15 · Freezing 16+.</div>
+        <div class="feedback-title"><span class="stage-label">03 · Record</span><h3>Record feedback</h3></div>
+        <div id="feedback-help" class="helper">Distance from the answer: Burning 1–3 · Warm 4–8 · Cold 9–15 · Freezing 16+.</div>
         <div id="feedback-buttons" class="feedback-buttons opening"></div>
         <div id="error" role="alert" class="error" hidden></div>
       </section>
@@ -70,7 +94,7 @@
         <div class="board-header"><h2 id="board-heading">Remaining possible answers</h2><strong id="possible-count">50<span class="metric-unit"> / 50</span></strong></div>
         <div class="meter" aria-hidden="true"><div id="progress"></div></div>
         <div id="number-grid" class="number-grid" aria-label="Target numbers 1 to 50"></div>
-        <div class="legend"><span><i class="legend-box available"></i> Possible</span><span><i class="legend-box eliminated"></i> Eliminated</span><span><i class="legend-box previous"></i> Last guess</span></div>
+        <div class="legend"><span><i class="legend-box available"></i> Possible</span><span><i class="legend-box eliminated"></i> Eliminated</span><span><i class="legend-box previous"></i> Last guess</span><span><i class="legend-box confirmed"></i> Confirmed</span></div>
       </section>
 
       <aside class="secondary-details" aria-label="Game details">
@@ -78,7 +102,7 @@
           <summary class="history-summary"><span id="history-heading">Guess history</span><span id="history-count" class="muted">0 guesses</span></summary>
           <div id="history"></div>
         </details>
-        <details class="rules"><summary>Game rules and assumptions</summary><p>Targets are uniformly random from 1–50. You can use as many cards of any quality as you'd like, up to a maximum of 5 cards per guess. A first guess gets Burning (1–4 away), Warm (5–8 away), Cold (9–15 away) or Freezing (16+ away). For subsequent guesses, Warmer means closer than the previous guess, Colder means further away, and Same means exactly the same distance. A correct guess always wins. Cards spent counts only recorded cards; recommendations use the selected cost model.</p></details>
+        <details class="rules"><summary>Game rules and assumptions</summary><p>Targets are uniformly random from 1–50. You can use as many cards of any quality as you'd like, up to a maximum of 5 cards per guess. A first guess gets Burning (1–3 away), Warm (4–8 away), Cold (9–15 away) or Freezing (16+ away). For subsequent guesses, Warmer means closer than the previous guess, Colder means further away, and Same means exactly the same distance. A correct guess always wins. Cards spent counts only recorded cards; recommendations use the selected cost model.</p></details>
         <details class="glossary">
           <summary>Glossary</summary>
           <dl class="glossary-list">
@@ -106,7 +130,7 @@
             <dt>Probe / Information only</dt>
             <dd>A guess that cannot itself be the correct answer, but can help distinguish between the remaining possibilities through its warmer, colder or same feedback.</dd>
             <dt>Opening feedback (B / W / C / F)</dt>
-            <dd>Burning (B): 1–4 away; Warm (W): 5–8; Cold (C): 9–15; Freezing (F): 16 or more. The distances are absolute, whether the guess is above or below the answer. An exact match gives Correct.</dd>
+            <dd>Burning (B): 1–3 away; Warm (W): 4–8; Cold (C): 9–15; Freezing (F): 16 or more. The distances are absolute, whether the guess is above or below the answer. An exact match gives Correct.</dd>
             <dt>Later feedback (W / C / S)</dt>
             <dd>Warmer (W) means closer than the previous guess, Colder (C) means further away, and Same (S) means equally far away. The counts on recommendations and feedback buttons show how many remaining answers would produce each result, not how many cards are needed. Correct is counted separately.</dd>
             <dt>Remaining possible answers</dt>
@@ -116,8 +140,172 @@
       </aside>
     </div>
   </main>
+  <main class="workspace sequence-workspace" id="sequence-game" hidden>
+    <div class="game-status" id="seq-game-status" role="group" aria-label="Game progress">
+      <div><span>Round</span><strong id="seq-status-round">—</strong></div>
+      <div><span>Guesses made</span><strong id="seq-status-guesses">—</strong></div>
+      <div><span>Cards spent</span><strong id="seq-status-spent">—</strong><small id="seq-status-spent-note" hidden></small></div>
+      <div><span>Remaining</span><strong id="seq-status-remaining">—</strong></div>
+      <div><span>Average cards to finish</span><strong id="seq-status-finish">—</strong><small id="seq-status-finish-note" hidden></small></div>
+    </div>
+    <div class="gameplay sequence-gameplay">
+      <section class="recommendation-panel" aria-labelledby="sequence-recommendation-heading">
+        <div class="panel-heading"><span class="stage-label">01 · Review</span><h2 id="sequence-recommendation-heading" tabindex="-1">Recommended next guess</h2></div>
+        <div id="seq-recommendation" aria-live="polite"></div>
+      </section>
+      <section class="entry-panel" aria-labelledby="seq-entry-heading">
+        <div class="panel-heading entry-stage"><span class="stage-label">02 · Prepare</span><h2 id="seq-entry-heading">Round 1 · Log a guess</h2><button type="button" class="text-button" id="seq-undo" disabled>Undo last</button></div>
+        <p id="seq-guess-status" class="guess-status" role="status" hidden></p>
+        <div id="seq-entry-fields">
+        <div class="seq-entry-top">
+          <label class="field-label" for="seq-card-1">Your guess</label>
+          <button class="text-button" type="button" id="seq-clear">Clear</button>
+        </div>
+        <div class="seq-inputs" role="group" aria-label="Guess cards in order">
+          <div><label for="seq-card-1">Position 1</label><div class="seq-select-wrap"><select id="seq-card-1" aria-describedby="seq-input-help"><option value="">Blank</option><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></div></div>
+          <div><label for="seq-card-2">Position 2</label><div class="seq-select-wrap"><select id="seq-card-2" aria-describedby="seq-input-help"><option value="">Blank</option><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></div></div>
+          <div><label for="seq-card-3">Position 3</label><div class="seq-select-wrap"><select id="seq-card-3" aria-describedby="seq-input-help"><option value="">Blank</option><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></div></div>
+        </div>
+        <p id="seq-input-help" class="helper">3 cards in this guess.</p>
+        </div>
+        <div class="seq-spend"><span>Cards spent <strong id="seq-spent">0</strong></span><span id="seq-round-count">0 guesses</span></div>
+        <p id="seq-completion-note" class="helper" hidden></p>
+        <div id="seq-feedback-section">
+        <div class="feedback-title"><span class="stage-label">03 · Record</span><h3>Record exact matches</h3></div>
+        <p class="helper" id="seq-feedback-help">How many submitted cards match the correct number and position?</p>
+        <div class="feedback-buttons seq-feedback" id="seq-feedback-buttons" aria-label="Number of exact matches"></div>
+        <div id="seq-error" class="error" role="alert" hidden></div>
+        </div>
+      </section>
+    </div>
+    <div class="supporting">
+      <section class="board-panel" aria-labelledby="seq-board-heading">
+        <div class="board-header"><h2 id="seq-board-heading">Remaining possible sequences</h2><strong id="seq-possible-count">1000<span class="metric-unit"> / 1000</span></strong></div>
+        <div class="meter" aria-hidden="true"><div id="seq-progress"></div></div>
+        <div class="seq-position-grid" id="seq-position-grid" aria-label="Possible card values at each position"></div>
+        <p class="helper seq-grid-help">Possible values at each position. Not every combination is necessarily possible.</p>
+        <div class="legend"><span><i class="legend-box available"></i>Possible</span><span><i class="legend-box eliminated"></i>Eliminated</span><span><i class="legend-box confirmed"></i>Confirmed position</span></div>
+        <details class="seq-candidates" id="seq-candidates-panel"><summary>View remaining sequences</summary><div id="seq-candidates" class="seq-candidate-list"></div></details>
+      </section>
+      <aside class="secondary-details" aria-label="Sequence game details">
+        <details class="history-panel" id="seq-history-panel"><summary><span>Guess history</span><span id="seq-history-count" class="muted">0 guesses</span></summary><div id="seq-history"></div></details>
+        <details class="rules"><summary>Game rules</summary><p>Find the hidden sequence of three numbers from 1 to 10. Numbers can repeat and order matters. Play 1–3 cards from left to right. Record how many cards are in the correct position; matches in other positions do not count. When the coach knows the answer, play the displayed winning sequence.</p></details>
+      </aside>
+    </div>
+  </main>
+  <main class="workspace sequence-workspace sequence4-workspace" id="sequence4-game" hidden>
+    <div class="game-status" id="seq4-game-status" role="group" aria-label="Game progress">
+      <div><span>Round</span><strong id="seq4-status-round">—</strong></div>
+      <div><span>Guesses made</span><strong id="seq4-status-guesses">—</strong></div>
+      <div><span>Cards spent</span><strong id="seq4-status-spent">—</strong><small id="seq4-status-spent-note" hidden></small></div>
+      <div><span>Remaining</span><strong id="seq4-status-remaining">—</strong></div>
+      <div><span>Average cards to finish</span><strong id="seq4-status-finish">—</strong><small id="seq4-status-finish-note" hidden></small></div>
+    </div>
+    <div class="gameplay sequence-gameplay">
+      <section class="recommendation-panel" aria-labelledby="sequence4-recommendation-heading">
+        <div class="panel-heading"><span class="stage-label">01 · Review</span><h2 id="sequence4-recommendation-heading" tabindex="-1">Recommended next guess</h2></div>
+        <div id="seq4-recommendation" aria-live="polite"></div>
+      </section>
+      <section class="entry-panel" aria-labelledby="seq4-entry-heading">
+        <div class="panel-heading entry-stage"><span class="stage-label">02 · Prepare</span><h2 id="seq4-entry-heading">Round 1 · Log a guess</h2><button type="button" class="text-button" id="seq4-undo" disabled>Undo last</button></div>
+        <p id="seq4-guess-status" class="guess-status" role="status" hidden></p>
+        <div id="seq4-entry-fields">
+        <div class="seq-entry-top">
+          <label class="field-label" for="seq4-card-1">Your guess</label>
+          <button class="text-button" type="button" id="seq4-clear">Clear</button>
+        </div>
+        <div class="seq-inputs" role="group" aria-label="Guess cards in order">
+          <div><label for="seq4-card-1">Position 1</label><div class="seq-select-wrap"><select id="seq4-card-1" aria-describedby="seq4-input-help"><option value="">Blank</option><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></div></div>
+          <div><label for="seq4-card-2">Position 2</label><div class="seq-select-wrap"><select id="seq4-card-2" aria-describedby="seq4-input-help"><option value="">Blank</option><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></div></div>
+          <div><label for="seq4-card-3">Position 3</label><div class="seq-select-wrap"><select id="seq4-card-3" aria-describedby="seq4-input-help"><option value="">Blank</option><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></div></div>
+          <div><label for="seq4-card-4">Position 4</label><div class="seq-select-wrap"><select id="seq4-card-4" aria-describedby="seq4-input-help"><option value="">Blank</option><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></div></div>
+        </div>
+        <p id="seq4-input-help" class="helper">4 cards in this guess.</p>
+        </div>
+        <div class="seq-spend"><span>Cards spent <strong id="seq4-spent">0</strong></span><span id="seq4-round-count">0 guesses</span></div>
+        <p id="seq4-completion-note" class="helper" hidden></p>
+        <div id="seq4-feedback-section">
+        <div class="feedback-title"><span class="stage-label">03 · Record</span><h3>Record exact matches</h3></div>
+        <p class="helper" id="seq4-feedback-help">How many submitted cards match the correct number and position?</p>
+        <div class="feedback-buttons seq-feedback" id="seq4-feedback-buttons" aria-label="Number of exact matches"></div>
+        <div id="seq4-error" class="error" role="alert" hidden></div>
+        </div>
+      </section>
+    </div>
+    <div class="supporting">
+      <section class="board-panel" aria-labelledby="seq4-board-heading">
+        <div class="board-header"><h2 id="seq4-board-heading">Remaining possible sequences</h2><strong id="seq4-possible-count">10000<span class="metric-unit"> / 10000</span></strong></div>
+        <div class="meter" aria-hidden="true"><div id="seq4-progress"></div></div>
+        <div class="seq-position-grid" id="seq4-position-grid" aria-label="Possible card values at each position"></div>
+        <p class="helper seq-grid-help">Possible values at each position. Not every combination is necessarily possible.</p>
+        <div class="legend"><span><i class="legend-box available"></i>Possible</span><span><i class="legend-box eliminated"></i>Eliminated</span><span><i class="legend-box confirmed"></i>Confirmed position</span></div>
+        <details class="seq-candidates" id="seq4-candidates-panel"><summary>View remaining sequences</summary><div id="seq4-candidates" class="seq-candidate-list"></div><button class="text-button seq-more-candidates" type="button" id="seq4-more-candidates" hidden>Show more</button></details>
+      </section>
+      <aside class="secondary-details" aria-label="Sequence game details">
+        <details class="history-panel" id="seq4-history-panel"><summary><span>Guess history</span><span id="seq4-history-count" class="muted">0 guesses</span></summary><div id="seq4-history"></div></details>
+        <details class="rules"><summary>Game rules</summary><p>Find the hidden sequence of four numbers from 1 to 10. Numbers can repeat and order matters. Play 1–4 cards from left to right. Record how many cards are in the correct position; matches in other positions do not count. When the coach knows the answer, play the displayed winning sequence.</p></details>
+      </aside>
+    </div>
+  </main>
+  <main class="workspace higher-lower-workspace" id="higher-lower-game" hidden>
+    <div class="game-status" id="hl-game-status" role="group" aria-label="Game progress">
+      <div><span>Round</span><strong id="hl-status-round">—</strong></div>
+      <div><span>Guesses made</span><strong id="hl-status-guesses">—</strong></div>
+      <div><span>Minimum cards spent</span><strong id="hl-status-spent">—</strong><small id="hl-status-spent-note" hidden></small></div>
+      <div><span>Remaining</span><strong id="hl-status-remaining">—</strong></div>
+      <div><span>Average guesses to finish</span><strong id="hl-status-finish">—</strong><small id="hl-status-finish-note" hidden></small></div>
+    </div>
+    <div class="gameplay">
+      <section class="recommendation-panel" aria-labelledby="higher-lower-recommendation-heading">
+        <div class="panel-heading"><span class="stage-label">01 · Review</span><h2 id="higher-lower-recommendation-heading" tabindex="-1">Recommended next guess</h2></div>
+        <div id="hl-recommendation" aria-live="polite"></div>
+      </section>
+      <section class="entry-panel" aria-labelledby="hl-entry-heading">
+        <div class="panel-heading entry-stage"><span class="stage-label">02 · Prepare</span><h2 id="hl-entry-heading">Round 1 · Log a guess</h2><button type="button" class="text-button" id="hl-undo" disabled>Undo last</button></div>
+        <p id="hl-guess-status" class="guess-status" role="status" hidden></p>
+        <div class="entry" id="hl-entry-fields">
+          <div class="guess-field">
+            <label for="hl-guess">Your guess</label>
+            <div class="number-input">
+              <input type="number" id="hl-guess" inputmode="numeric" min="1" max="30" step="1" autocomplete="off" value="15">
+              <div class="number-buttons"><button type="button" id="hl-increment" aria-label="Increase guess">+</button><button type="button" id="hl-decrement" aria-label="Decrease guess">−</button></div>
+            </div>
+          </div>
+          <div class="composition"><span class="field-label">Suggested cards</span><div id="hl-card-combo" class="card-combo" aria-live="polite"></div><span id="hl-composition-details" class="composition-details"></span></div>
+        </div>
+        <div class="seq-spend"><span>Minimum cards spent <strong id="hl-spent">0</strong></span><span id="hl-round-count">0 guesses</span></div>
+        <p id="hl-completion-note" class="helper" hidden></p>
+        <div id="hl-feedback-section">
+          <div class="feedback-title"><span class="stage-label">03 · Record</span><h3>Record feedback</h3></div>
+          <p class="helper">Was your guess too high, too low, or correct?</p>
+          <div id="hl-feedback-buttons" class="feedback-buttons hl-feedback" aria-label="Result of your guess"></div>
+          <div id="hl-error" class="error" role="alert" hidden></div>
+        </div>
+      </section>
+    </div>
+    <div class="supporting">
+      <section class="board-panel" aria-labelledby="hl-board-heading">
+        <div class="board-header"><h2 id="hl-board-heading">Remaining possible answers</h2><strong id="hl-possible-count">30 / 30</strong></div>
+        <div class="meter" aria-hidden="true"><div id="hl-progress"></div></div>
+        <div id="hl-number-grid" class="number-grid" aria-label="Target numbers 1 to 30"></div>
+        <div class="legend"><span><i class="legend-box available"></i> Possible</span><span><i class="legend-box eliminated"></i> Eliminated</span><span><i class="legend-box previous"></i> Last guess</span><span><i class="legend-box confirmed"></i> Confirmed</span></div>
+      </section>
+      <aside class="secondary-details" aria-label="Higher or Lower game details">
+        <details class="history-panel"><summary><span>Guess history</span><span id="hl-history-count" class="muted">0 guesses</span></summary><div id="hl-history"></div></details>
+        <details class="rules"><summary>Game rules</summary><p>Find a number from 1 to 30. Add cards valued 1–7 to make your guess, with at most five cards per guess. Too High means your guess is above the answer; Too Low means it is below. Correct ends the game. The coach minimises the number of guesses, using fewer cards when strategies are equally efficient. Card spend assumes you use the suggested combinations. When only one answer remains, play the displayed winning number.</p></details>
+      </aside>
+    </div>
+  </main>
 </div>
-<script src="engine.js?v=cold15-1"></script>
-<script src="app.js?v=cold15-1"></script>
+<script src="miami-ui.js?v=1"></script>
+<script src="engine.js?v=burn3-1"></script>
+<script src="app.js?v=miami-1"></script>
+<script src="sequence-policy.js?v=gentle-1"></script>
+<script src="sequence-engine.js?v=gentle-1"></script>
+<script src="sequence4-policy.js?v=gentle-1"></script>
+<script src="sequence4-engine.js?v=gentle-1"></script>
+<script src="higher-lower-engine.js?v=1"></script>
+<script src="higher-lower-app.js?v=miami-1"></script>
+<script src="sequence-app.js?v=miami-1"></script>
 </body>
 </html>

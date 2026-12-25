@@ -1,20 +1,24 @@
 "use strict";
 const $=id=>document.getElementById(id);
-const STORE="guess-coach-session-v3";
-const PREVIOUS_STORE="guess-coach-session-v2";
+const STORE="guess-coach-session-v4";
+const PREVIOUS_STORE="guess-coach-session-v3";
+const EARLIER_STORE="guess-coach-session-v2";
 const OLD_STORE="guess-coach-session-v1";
+let recommendationButton=null;
 let history=[],actualCards=[],trackCards=false,model="112",worker=null,request=0,options=[],autoFill=true,searching=false;
 const labels={burning:"Burning",warm:"Warm",cold:"Cold",freezing:"Freezing",warmer:"Warmer",colder:"Colder",same:"Same",correct:"Correct"};
 function loadSession(){
   try{
     const saved=JSON.parse(localStorage.getItem(STORE)||"null");
-    // Only the Cold/Freezing opening boundary changed from v2. Preserve
-    // compatible histories and preferences without modifying old records.
+    // The Burning/Warm boundary changed from v3. Preserve compatible
+    // histories and preferences without reinterpreting old feedback.
     const previous=saved?null:JSON.parse(localStorage.getItem(PREVIOUS_STORE)||"null");
-    const x=saved||previous||JSON.parse(localStorage.getItem(OLD_STORE)||"null");
+    const earlier=saved||previous?null:JSON.parse(localStorage.getItem(EARLIER_STORE)||"null");
+    const x=saved||previous||earlier||JSON.parse(localStorage.getItem(OLD_STORE)||"null");
     if(!x)return;
     if(Coach.models[x.model])model=x.model;
-    const compatible=!!(saved||previous&&(!x.history?.length||["burning","warm","correct"].includes(x.history[0]?.result)));
+    const opening=x.history?.[0]?.result;
+    const compatible=!!(saved||!x.history?.length||previous&&["cold","freezing","correct"].includes(opening)||earlier&&opening==="correct");
     if(compatible&&Array.isArray(x.history)&&!Coach.snapshot(x.history).invalid)history=x.history.map(r=>({guess:r.guess,result:r.result,...(validCards(r.cards,r.guess)?{cards:r.cards}: {})}));
     trackCards=typeof x.trackCards==="boolean"?x.trackCards:Array.isArray(x.history)&&x.history.some(r=>validCards(r.cards,r.guess));
     if(!saved){
@@ -36,6 +40,16 @@ function setGuess(g,manual=true){$("guess").value=Number.isInteger(g)?g:"";if(ma
 function append(parent,tag,className,txt){
   const el=document.createElement(tag);if(className)el.className=className;if(txt!==undefined)el.textContent=txt;parent.appendChild(el);return el;
 }
+function updateMiamiStatus(){
+  const s=state(),valid=history.filter(r=>validCards(r.cards,r.guess)),spent=valid.reduce((n,r)=>n+r.cards.length,0);
+  const expected=options[0]?.expected;
+  MiamiUI.status("hot",{round:s.won?"Complete":history.length+1,guesses:history.length,spent:trackCards?spent:"Not tracked",remaining:s.possible.length,
+    finish:s.won?"0":expected!=null?expected.toFixed(2):"—",spentNote:trackCards&&history.length>valid.length?plural(history.length-valid.length,"round")+" unrecorded":"",
+    finishNote:s.won?"":expected!=null?"Weighted estimate":searching?"Calculating":"Not available"});
+}
+function syncHotGuess(){
+  MiamiUI.guessStatus("hot",recommendationButton,options.length?currentGuess()===options[0].guess:null,state().won);
+}
 function renderState(){
   const {possible,prev,won}=state();
   $("model").value=model;
@@ -55,9 +69,9 @@ function renderState(){
   const grid=$("number-grid");grid.replaceChildren();
   for(const x of Coach.ALL){
     const el=append(grid,"div","cell"+(!possible.includes(x)?" eliminated":"")+(x===prev?" previous":"")+(won&&x===prev?" found":""),x);
-    el.setAttribute("aria-label",x+(possible.includes(x)?", possible":", eliminated")+(x===prev?", last guess":""));
+    el.setAttribute("aria-label",x+(possible.includes(x)?", possible":", eliminated")+(x===prev?", last guess":"")+(won&&x===prev?", confirmed answer":""));
   }
-  renderEntry();renderHistory();
+  renderEntry();renderHistory();updateMiamiStatus();
 }
 function renderEntry(){
   const {possible,prev,won}=state(),g=currentGuess(),valid=Coach.validGuess(g);
@@ -75,12 +89,13 @@ function renderEntry(){
   btns.classList.toggle("opening",!prev);
   for(const r of Coach.feedbackKeys(prev)){
     const b=append(btns,"button","feedback-btn "+r,labels[r]);
-    b.type="button";b.disabled=!ready||won;
-    if(o)append(b,"small","",plural(o[r].length,"target"));
+    b.type="button";b.disabled=!ready||won||!!o&&!o[r].length;
+    if(o)append(b,"small","",o[r].length?plural(o[r].length,"target"):"Not possible");
+    b.setAttribute("aria-label",labels[r]+(o?(o[r].length?", "+plural(o[r].length,"target"):", not possible"):""));
     b.addEventListener("click",()=>record(r));
   }
-  $("feedback-help").textContent=won?"":prev?"Compared with "+prev+": closer = warmer, further = colder, equal distance = same.":"Distance from the answer: Burning 1–4 · Warm 5–8 · Cold 9–15 · Freezing 16+.";
-  $("feedback-help").hidden=won;
+  $("feedback-help").textContent=won?"":prev?"Compared with "+prev+": closer = warmer, further = colder, equal distance = same.":"Distance from the answer: Burning 1–3 · Warm 4–8 · Cold 9–15 · Freezing 16+.";
+  $("feedback-help").hidden=won;syncHotGuess();
 }
 function renderActualCards(g,won){
   const selected=$("actual-cards");selected.replaceChildren();
@@ -115,9 +130,11 @@ function renderHistory(){
   if(!history.length){append(target,"div","empty","Your recorded guesses will appear here.");return;}
   const table=append(target,"table","history-table");
   const head=append(table,"thead"),tr=append(head,"tr");
-  ["Round","Guess","Feedback",...(trackCards?["Cards played"]:[])].forEach(x=>append(tr,"th","",x));
+  ["Round","Guess","Feedback",...(trackCards?["Cards played"]:[]),"Left"].forEach(x=>append(tr,"th","",x));
   const body=append(table,"tbody");
+  let possible=Coach.ALL.slice(),previous=0;
   history.forEach((r,i)=>{
+    possible=Coach.outcomes(possible,r.guess,previous)[r.result];previous=r.guess;
     const row=append(body,"tr");append(row,"td","",i+1);append(row,"td","guess-history",r.guess);
     const f=append(row,"td");append(f,"span","feedback-tag "+r.result,labels[r.result]);
     if(trackCards){
@@ -127,11 +144,12 @@ function renderHistory(){
         append(cards,"small","muted",plural(r.cards.length,"card"));
       }else{append(cards,"span","muted","Not recorded");}
     }
+    append(row,"td","history-remaining",possible.length.toLocaleString("en-GB"));
   });
 }
 function useGuess(g){setGuess(g,true);$("guess").focus({preventScroll:true});}
 function renderRecommendations(method,done){
-  const target=$("recommendations"),s=state();target.replaceChildren();
+  const target=$("recommendations"),s=state();target.replaceChildren();recommendationButton=null;updateMiamiStatus();syncHotGuess();
   const status=$("search-status");status.classList.toggle("loading",!done);
   status.hidden=done;status.textContent=done?"":"Calculating…";
   if(s.won){
@@ -145,7 +163,8 @@ function renderRecommendations(method,done){
   append(group,"strong","",best.guess);
   const info=append(group,"div");append(info,"div","rec-tag",s.prev?best.win?"Recommended guess":"Recommended probe":"Recommended opener");
   if(s.prev&&!best.win)append(info,"p","","Information only");
-  const b=append(top,"button","use-button","Use guess");b.addEventListener("click",()=>useGuess(best.guess));
+  const b=append(top,"button","use-button","Use recommended guess");recommendationButton=b;b.addEventListener("click",()=>useGuess(best.guess));syncHotGuess();
+  const deck=append(card,"div","hot-rec-deck");append(deck,"span","field-label","Cards to play");const cards=append(deck,"div","card-combo");for(const v of best.cards)append(cards,"div",cardClass(v),v);
   const details=append(card,"div","best-details");
   const d1=append(details,"div");append(d1,"span","","Cards for this guess");append(d1,"strong","",best.count+" · "+plural(best.rare,"Q8+ card"));
   const d2=append(details,"div");append(d2,"span","",best.expected!=null?"Expected cost to win":"Cost of this guess");append(d2,"strong","",best.expected!=null?best.expected.toFixed(2):best.cost);
@@ -176,10 +195,10 @@ function refresh(){
   if(s.won){options=[];renderRecommendations("Game complete",true);return;}
   options=Coach.quickRank(s.possible,s.prev,model);
   if(autoFill&&options.length)setGuess(options[0].guess,false);
-  if(!s.prev||s.possible.length<=1){renderRecommendations(s.prev?"Target determined":"Opening strategy",true);return;}
+  if(!s.prev||s.possible.length<=1||Coach.certifiedMove(s.possible,s.prev,model)){searching=false;renderRecommendations(s.prev?(s.possible.length<=1?"Target determined":"Optimised continuation"):"Opening strategy",true);return;}
   searching=true;renderRecommendations("Quick information ranking",false);
   try{
-    worker=new Worker("worker.js?v=cold15-1");
+    worker=new Worker("worker.js?v=burn3-1");
     worker.onmessage=e=>{
       const data=e.data;if(data.id!==request)return;
       options=data.options||options;
