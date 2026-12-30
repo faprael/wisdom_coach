@@ -336,13 +336,22 @@ assert.deepEqual(resumed.saved(),hotBefore);
 // Confirm the revised strategy is used by the UI after initial exact-match feedback.
 for(const scenario of [
   {responses:[1],guess:['1','2','2']},
-  {responses:[0,1],guess:['2','','']},
-  {responses:[0,0,1],guess:['3','','']},
+  {responses:[0,1],guess:['2','3','3']},
+  {responses:[0,0,1],guess:['3','4','']},
 ]){
   const c=start();c.click('mode-sequence');
   for(const r of scenario.responses)seqResult(c,r);
   assert.deepEqual(seqGuess(c),scenario.guess);
 }
+// Reported late-game history, including the former 1–8 recommendation.
+const closeHistory=[
+  ...[1,2,3,4,5].map(n=>({guess:[n,n,n],result:0})),
+  {guess:[6,6,6],result:1},{guess:[6],result:1},{guess:[1,7,7],result:0}
+];
+const closeUI=start(hotBefore,false,undefined,undefined,{history:closeHistory},'sequence');
+assert.deepEqual(seqGuess(closeUI),['6','8','8']);
+assert.deepEqual(closeUI.els['seq-feedback-buttons'].children.map(b=>b.disabled),[true,false,false,false]);
+assert.match(closeUI.els['seq-possible-count'].textContent,/9/);
 // A known higher-value position uses a 1 as an informative, low-value placeholder.
 const phHistory=[
   ...[1,2,3,4,5,6].map(n=>({guess:[n,n,n],result:0})),

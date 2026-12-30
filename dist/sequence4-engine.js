@@ -38,6 +38,14 @@
   const empty=()=>({weighted:0,total:0,faceValue:0,highCards:0,rounds:0,g:-1});
   function add(a,b){a.weighted+=b.weighted;a.total+=b.total;a.faceValue+=b.faceValue;a.highCards+=b.highCards;a.rounds+=b.rounds;return a;}
   const compare=(a,b)=>a.weighted-b.weighted||a.total-b.total||a.faceValue-b.faceValue||a.highCards-b.highCards||a.rounds-b.rounds||a.g-b.g;
+  // Use the same bounded practical preference as the three-card solver.
+  const TOLERANCE_BPS=100;
+  const practicalCompare=(a,b)=>a.total-b.total||a.rounds-b.rounds||a.weighted-b.weighted||a.faceValue-b.faceValue||a.highCards-b.highCards||a.g-b.g;
+  const within=(a,b)=>10000*a.weighted<=(10000+TOLERANCE_BPS)*b.weighted;
+  function choosePractical(options,strict){
+    if(!strict)strict=options.reduce((a,b)=>!a||compare(b,a)<0?b:a,null);
+    return options.reduce((best,q)=>within(q,strict)&&(!best||practicalCompare(q,best)<0)?q:best,null);
+  }
   const actionCompare=(a,b)=>weightedCost[a]-weightedCost[b]||lengthCost[a]-lengthCost[b]||faceCost[a]-faceCost[b]||highCost[a]-highCost[b]||a-b;
   function candidateValues(s){const masks=[0,0,0,0];for(const t of s)for(let p=0;p<K;p++)masks[p]|=1<<(targetDigits[t][p]-1);return masks.map(m=>Array.from({length:10},(_,i)=>i+1).filter(v=>m&(1<<(v-1))));}
   function actions(s){const values=candidateValues(s).map(v=>{const absent=Array.from({length:10},(_,i)=>i+1).find(x=>!v.includes(x));return absent===undefined?v:[...v,absent];});const result=[];function visit(g){if(g.length)result.push(gid(g));if(g.length<K)for(const v of values[g.length])visit([...g,v]);}visit([]);return result;}
@@ -63,29 +71,34 @@
   function exactSmall(s){
     const n=s.length;if(n===1)return {...cost(1110+s[0],1),guess:digits(s[0]),method:"Exact endgame"};
     const ky=key(s),cached=exactCache.get(ky);if(cached)return cached;
-    const parts=[],unique=new Set();
+    const parts=[],shortest=new Map();
     for(const g of actions(s).sort(actionCompare)){
       const b=[0,0,0,0,0];for(let i=0;i<n;i++)b[score(s[i],encoded[g])]|=1<<i;
       const canon=b.slice(0,4).sort((a,b)=>a-b).join(",")+";"+b[4];
-      if(!unique.has(canon)){unique.add(canon);parts.push({g,b});}
+      if((shortest.get(canon)??Infinity)>lengthCost[g]){shortest.set(canon,lengthCost[g]);parts.push({g,b});}
     }
     const dp=new Array(1<<n),finalSum=new Uint16Array(1<<n);
     for(let mask=1;mask<(1<<n);mask++){const bit=mask&-mask;finalSum[mask]=finalSum[mask^bit]+weightedCost[1110+s[31-Math.clz32(bit)]];}
-    dp[0]=empty();
+    dp[0]={strict:empty(),practical:empty()};
     function pc(x){let k=0;while(x){x&=x-1;k++;}return k;}
     function solve(mask){
       if(dp[mask])return dp[mask];const z=pc(mask);
-      if(z===1)return dp[mask]=cost(1110+s[31-Math.clz32(mask)],1);
-      let best={weighted:Infinity,total:Infinity,faceValue:Infinity,highCards:Infinity,rounds:Infinity,g:-1};
+      if(z===1){const q=cost(1110+s[31-Math.clz32(mask)],1);return dp[mask]={strict:q,practical:q};}
+      let strict={weighted:Infinity,total:Infinity,faceValue:Infinity,highCards:Infinity,rounds:Infinity,g:-1};
+      const options=[];
       for(const {g,b} of parts){
         if(b.slice(0,4).some(x=>(x&mask)===mask))continue;
-        let q=cost(g,z);if(q.weighted+finalSum[mask]-finalSum[b[4]&mask]>best.weighted)continue;
-        for(let r=0;r<4;r++){const child=b[r]&mask;if(child)add(q,solve(child));if(q.weighted>best.weighted)break;}
-        if(compare(q,best)<0)best=q;
+        const q=cost(g,z),p=cost(g,z);
+        if(10000*(q.weighted+finalSum[mask]-finalSum[b[4]&mask])>(10000+TOLERANCE_BPS)*strict.weighted)continue;
+        for(let r=0;r<4;r++){const sub=b[r]&mask;if(sub){const child=solve(sub);add(q,child.strict);add(p,child.practical);}}
+        if(compare(q,strict)<0)strict=q;
+        if(within(p,strict))options.push(p);
       }
-      return dp[mask]=best;
+      const practical=choosePractical(options,strict);
+      if(!practical)throw Error("No admissible four-card continuation");
+      return dp[mask]={strict,practical};
     }
-    const result=solve((1<<n)-1),move={...result,guess:GUESSES[result.g].slice(),method:"Exact endgame"};
+    const result=solve((1<<n)-1).practical,move={...result,guess:GUESSES[result.g].slice(),method:"Practical endgame"};
     if(exactCache.size>=1024)exactCache.clear();exactCache.set(ky,move);return move;
   }
   // Compute all feedback histogram sizes by subset-match marginals, using
@@ -129,7 +142,7 @@
       else{
         const candidates=rank(s);
         if(s.length<=80){
-          let best=null;for(const g of candidates){let q=evaluate(s,g,continuation);if(!best||compare(q,best)<0)best=q;}
+          const best=choosePractical(candidates.map(g=>evaluate(s,g,continuation)));
           move={...best,guess:GUESSES[best.g].slice(),method:"Adaptive estimate"};
         }else{
           // A full adaptive rollout from a large manually altered state

@@ -1,6 +1,6 @@
-# Prael's Wisdom Coach — Miami '86
+# Prael's Wisdom Coach
 
-A responsive, retro Miami-inspired companion for four number and card games. All computations happen in the browser; no backend, database, API keys, dependencies or build step are required.
+A responsive, vintage Miami Art Deco arcade-inspired companion for four number and card games. All computations happen in the browser; no backend, database, API keys, dependencies or build step are required.
 
 ## Game modes
 
@@ -11,7 +11,7 @@ A responsive, retro Miami-inspired companion for four number and card games. All
 | Higher or Lower | 6–9 | Hidden number 1–30; Too High, Too Low or Correct on every guess. Uses cards 1–7 only, at most five per guess; minimises guesses first. |
 | Hot & Cold | 10 | Hidden number 1–50; uses the distance-band rules below and cards 1–10, at most five per guess. |
 
-The sequence solvers use an internally optimised adaptive strategy that accounts for card spend and card quality. They reveal the answer automatically when a single valid sequence remains. For a partial sequence guess, cards always fill the first positions in order. A known answer still needs to be submitted in the underlying game.
+The sequence solvers use an internally optimised adaptive strategy that accounts for card spend and quality, preferring fewer cards and guesses when the predicted weighted cost is within 1% of the best available cost. The weighting is not shown in the interface. They reveal the answer automatically when a single valid sequence remains. For a partial sequence guess, cards always fill the first positions in order. A known answer still needs to be submitted in the underlying game.
 
 ### Hot & Cold feedback
 
@@ -29,7 +29,7 @@ The selectable 1:1:1, 1:1:2, 1:1:5 and 1:2:5 cost models assign weights to Q1–
 
 ## Features
 
-- Miami '86 responsive redesign, ivory playing cards, accessible game controls and streamlined three-stage gameplay.
+- Vintage Miami Art Deco styling, ornate ivory playing cards, tactile arcade controls and streamlined three-stage gameplay.
 - Recommended and alternative guesses, manual guess entry, card suggestions, and live progress.
 - Disabled impossible feedback options, remaining possible answers, guess history and undo.
 - Independent browser-local game state per mode; reset with New Game.
@@ -53,10 +53,10 @@ git pull --rebase origin main
 3. Extract this ZIP into the repository's root (the folder containing `.git`). Allow the archive's files to overwrite older versions. Do not delete the existing `.git` directory. The ZIP contains `dist`, `tests`, `tools`, `.github`, `.gitignore`, `package.json` and this README at its root.
 
 ```powershell
-Expand-Archive -Path "$env:USERPROFILE\Downloads\Prael-Wisdom-Coach-Miami-86.zip" -DestinationPath "$env:USERPROFILE\my_app" -Force
+Expand-Archive -Path "$env:USERPROFILE\Downloads\Prael-Wisdom-Coach-Miami-Update.zip" -DestinationPath "$env:USERPROFILE\my_app" -Force
 git status
 git add .
-git commit -m "Adopt Miami 86 redesign and all four game solvers"
+git commit -m "Update Miami styling and sequence solver tolerance"
 git push origin main
 ```
 
@@ -97,7 +97,7 @@ The dependency-free harness tests all four game modes, all 1,000 three-card and 
 
 - `dist/` — complete static site, rule engines, precomputed policies, worker, UI scripts, CSS and locally bundled fonts.
 - `tests/` — gameplay and UI regression checks.
-- `tools/` — optional offline strategy research/optimisation source and notes (not required to run the app). The historical four-card strategy note describes the prior model; the current policy is documented in the later strategy notes.
+- `tools/` — optional offline strategy research/optimisation source and notes (not required to run the app). The historical four-card and Gentle strategy notes describe prior models; practical-tolerance-notes.md documents the current strategy and benchmark.
 - `.github/workflows/pages.yml` — automatic test and GitHub Pages deployment.
 - `package.json` — dependency-free test command.
 

@@ -21,10 +21,19 @@
   // 3–4 cost 5, 5–6 cost 6, 7–8 cost 7, 9–10 cost 8.
   const weight=g=>g.reduce((n,v)=>n+4+Math.floor((v-1)/2),0);
   const faceCosts=GUESSES.map(face),highCosts=GUESSES.map(high),weightedCosts=GUESSES.map(weight);
-  // Optimise weighted spend, then physical cards, face value, Q8+ and rounds.
-  // Total remains the real card count for display.
+  // Gentle remains the cost anchor. Among complete estimated continuations
+  // within 1% of the lowest weighted cost, prefer fewer physical cards,
+  // then fewer guesses; break ties by weight, face value and Q8+ usage.
+  // Keep the tolerance internal; displayed totals remain real card counts.
   function compare(a,b){
     return a.weighted-b.weighted||a.total-b.total||a.faceValue-b.faceValue||a.highCards-b.highCards||a.rounds-b.rounds||a.g-b.g;
+  }
+  const TOLERANCE_BPS=100;
+  const practicalCompare=(a,b)=>a.total-b.total||a.rounds-b.rounds||a.weighted-b.weighted||a.faceValue-b.faceValue||a.highCards-b.highCards||a.g-b.g;
+  const within=(a,b)=>10000*a.weighted<=(10000+TOLERANCE_BPS)*b.weighted;
+  function choosePractical(options,strict){
+    if(!strict)strict=options.reduce((a,b)=>!a||compare(b,a)<0?b:a,null);
+    return options.reduce((best,q)=>within(q,strict)&&(!best||practicalCompare(q,best)<0)?q:best,null);
   }
   const actionOrder=GUESSES.map((_,i)=>i).sort((a,b)=>
     weightedCosts[a]-weightedCosts[b]||GUESSES[a].length-GUESSES[b].length||faceCosts[a]-faceCosts[b]||highCosts[a]-highCosts[b]||a-b);
@@ -82,43 +91,45 @@
     }
     visit(ALL,"R");return policyStates;
   }
-  // Exact lexicographic Gentle-cost DP for small unknown
-  // candidate sets. Retain the cheapest submission for equivalent partitions.
+  // Exact strict-weight anchor plus a recursively validated practical policy.
+  // Retain the weight/card Pareto frontier of equivalent partitions.
   const exactCache=new Map();
   function exactSmall(s){
     const key=stateKey(s),prior=exactCache.get(key);if(prior)return prior;
     const n=s.length,m=getMatrix(),full=(1<<n)-1;
     if(n===1)return {...cost(110+s[0],1),guess:digits(s[0]),method:"Exact endgame"};
-    const parts=[],unique=new Set();
+    const parts=[],shortest=new Map();
     for(const g of actionOrder){
       const b=[0,0,0,0];for(let i=0;i<n;i++)b[m[g*1000+s[i]]]|=1<<i;
       const partition=b.slice(0,3).sort((a,b)=>a-b).join(",")+";"+b[3];
-      if(!unique.has(partition)){unique.add(partition);parts.push({g,b});}
+      const len=GUESSES[g].length;
+      if((shortest.get(partition)??Infinity)>len){shortest.set(partition,len);parts.push({g,b});}
     }
     const dp=new Array(1<<n),finalSum=new Uint16Array(1<<n);
     for(let mask=1;mask<=full;mask++){const bit=mask&-mask;finalSum[mask]=finalSum[mask^bit]+weightedCosts[110+s[31-Math.clz32(bit)]];}
-    dp[0]=emptyCost();
+    dp[0]={strict:emptyCost(),practical:emptyCost()};
     function pc(x){let k=0;while(x){x&=x-1;k++;}return k;}
     function solve(mask){
       if(dp[mask])return dp[mask];
       const size=pc(mask);
-      if(size===1)return dp[mask]=cost(110+s[31-Math.clz32(mask)],1);
-      let best={weighted:Infinity,total:Infinity,faceValue:Infinity,highCards:Infinity,rounds:Infinity,g:-1};
+      if(size===1){const q=cost(110+s[31-Math.clz32(mask)],1);return dp[mask]={strict:q,practical:q};}
+      let strict={weighted:Infinity,total:Infinity,faceValue:Infinity,highCards:Infinity,rounds:Infinity,g:-1};
+      const options=[];
       for(const {g,b} of parts){
         const a=b[0]&mask,c=b[1]&mask,d=b[2]&mask;
         if(a===mask||c===mask||d===mask)continue;
-        const next=cost(g,size);
-        if(next.weighted+finalSum[mask]-finalSum[b[3]&mask]>best.weighted)continue;
-        for(const sub of [a,c,d])if(sub){
-          add(next,solve(sub));
-          if(next.weighted>best.weighted)break;
-        }
-        if(compare(next,best)<0)best=next;
+        const next=cost(g,size),practical=cost(g,size);
+        if(10000*(next.weighted+finalSum[mask]-finalSum[b[3]&mask])>(10000+TOLERANCE_BPS)*strict.weighted)continue;
+        for(const sub of [a,c,d])if(sub){const child=solve(sub);add(next,child.strict);add(practical,child.practical);}
+        if(compare(next,strict)<0)strict=next;
+        if(within(practical,strict))options.push(practical);
       }
-      return dp[mask]=best;
+      const practical=choosePractical(options,strict);
+      if(!practical)throw Error("No admissible sequence continuation");
+      return dp[mask]={strict,practical};
     }
-    const result=solve(full);
-    const move={...result,guess:GUESSES[result.g].slice(),method:"Exact endgame"};
+    const result=solve(full).practical;
+    const move={...result,guess:GUESSES[result.g].slice(),method:"Practical endgame"};
     if(exactCache.size>=512)exactCache.clear();exactCache.set(key,move);
     return move;
   }
@@ -168,11 +179,8 @@
   }
   function quick(s){
     if(s.length===1)return {...cost(110+s[0],1),guess:digits(s[0]),method:"Answer determined"};
-    const ranked=rankQuick(s,true);let best=null;
-    for(const g of ranked){
-      const candidate=evaluate(s,g,continuation);
-      if(!best||compare(candidate,best)<0)best=candidate;
-    }
+    const ranked=rankQuick(s,true),options=ranked.map(g=>evaluate(s,g,continuation));
+    const best=options.length?choosePractical(options):null;
     if(!best)return {guess:digits(s[0]),method:"Candidate guess"};
     return {...best,guess:GUESSES[best.g].slice(),method:"Adaptive estimate"};
   }

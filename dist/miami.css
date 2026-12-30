@@ -235,6 +235,204 @@ button{transition:background var(--speed),border-color var(--speed),color var(--
 .seq-rec-card,.hot-rec-deck .num-card,.hl-recommended-cards .num-card,.actual-cards .num-card{animation:place-card 140ms ease-out both}
 @keyframes celebrate{from{transform:translateY(4px);opacity:.5}to{transform:translateY(0);opacity:1}}
 @keyframes eliminate{from{background:#282B46}to{background:#19192B}}
+/* Miami after dark: a slightly more expressive Art Deco arcade treatment.
+   The gameplay hierarchy, responsive grids and all controls remain intact. */
+:root{
+  --bg:#101123;--surface:#24213B;--raised:#302B49;--hover:#38314E;--pressed:#3C3452;
+  --ink:#FFF0D5;--secondary:#E5D9E7;--muted:#C1B1CD;--line:#51445F;--control:#9A83A8;
+  --accent:#43E8D8;--accent-hover:#9DF4E6;--coral:#FF64A8;--peach:#FFAD80;
+  --brass:#B58C77;--deco-rail:#81617A;--deco-dark:#151428;
+  --cream:#FFEDCB;--cream-ink:#2D2340;--q8:#FCD0DC;--q8-ink:#5C2848;--mid:#D4F1E1;
+  --radius:5px;--radius-sm:4px;--card-display:Georgia,"Times New Roman",serif;
+  --counter:"Miami Display","Arial Narrow",sans-serif;
+}
+body{
+  background-color:var(--bg);
+  background-image:
+    radial-gradient(ellipse at 52% -220px,#482D49 0,transparent 660px),
+    repeating-linear-gradient(135deg,#FFFFFF03 0 1px,transparent 1px 8px);
+}
+.header{padding-top:23px;gap:19px}
+.header::before{
+  height:6px;left:0;right:0;opacity:1;
+  background:linear-gradient(90deg,transparent 0%,#A64F84 13%,var(--coral) 30%,var(--peach) 50%,var(--accent) 70%,#266E78 88%,transparent 100%) top/100% 2px no-repeat,
+    linear-gradient(90deg,transparent,#81617A 24%,#81617A 76%,transparent) bottom/100% 1px no-repeat;
+}
+.brand-mark{flex-basis:70px;width:70px;height:64px;border:0}
+.brand-mark::before{
+  content:"";position:absolute;inset:6px 2px;border:1px solid #B88D79;transform:rotate(45deg) scale(.72);border-radius:1px;
+  box-shadow:0 0 0 4px #21192A,0 0 0 5px #69475E;
+}
+.brand-mark i:nth-child(1){left:10px;top:8px;background:#402840;border-color:#F88AB2;border-radius:3px;box-shadow:inset 0 0 0 3px #402840,inset 0 0 0 4px #B56689,2px 3px 0 #111122}
+.brand-mark i:nth-child(2){left:25px;top:9px;background:#222C3B;border-color:var(--accent);border-radius:3px;box-shadow:inset 0 0 0 3px #222C3B,inset 0 0 0 4px #548D8B,2px 3px 0 #111122}
+.brand-mark i:nth-child(3){left:33px;top:23px;background:linear-gradient(135deg,#91F2D9 50%,#F9B382 50%)}
+.brand-mark i:nth-child(4){left:40px;top:41px}
+.header .brand h1{font-size:clamp(1.65rem,3.1vw,2.55rem);gap:5px 11px;letter-spacing:.035em}
+.brand h1 em{font:italic 700 .91em/1.04 var(--card-display);text-transform:none;letter-spacing:-.065em;color:#FF91B8;transform:skew(-4deg);text-shadow:2px 2px 0 #6B304E,3px 3px 0 #171326}
+.brand h1 span{color:var(--cream);text-shadow:2px 2px 0 #6F455E;letter-spacing:.075em}
+.brand p{color:#D8B4A8;letter-spacing:.115em;font-size:.76rem}
+.model-field>span{color:#E1C6AF}
+.model-field select,.secondary{border-radius:3px;border-color:#8C687B;background-color:#261F37;box-shadow:0 3px 0 #0E1020,inset 0 1px 0 #9B668339}
+.secondary:hover:not(:disabled){background:#3D2944;border-color:var(--peach)}
+/* Mode tiles read like the labels on a cabinet rather than SaaS tabs. */
+.game-switch{gap:9px}
+.game-switch button{
+  background:linear-gradient(180deg,#29223C,#201D34);
+  border:1px solid #644B66;border-radius:4px;
+  box-shadow:0 3px 0 #0B0B1C,inset 0 0 0 3px #211D34,inset 0 0 0 4px #FFFFFF08;
+  min-height:76px;
+}
+.game-switch button::after{height:3px;bottom:4px;left:9px;right:9px;background:#8E667347}
+.game-switch button[aria-pressed=true]{
+  background:linear-gradient(180deg,#323447,#27303E);
+  border-color:var(--accent);color:var(--cream);
+  box-shadow:0 3px 0 #0B0B1C,inset 0 0 0 3px #22283C,inset 0 0 0 4px #538A84;
+}
+.game-switch button[aria-pressed=true]::after{background:linear-gradient(90deg,var(--accent) 0 74%,var(--peach) 74% 84%,var(--coral) 84%);box-shadow:none}
+.game-switch button[aria-pressed=true]:hover{background:#323D4D}
+.game-switch button:hover{background:#382A43}
+.game-switch-name{font-weight:700}
+.game-switch-subtitle{letter-spacing:.075em;color:#C9ADC9}
+.mode-icon{color:#F0B698}
+.game-switch button[aria-pressed=true] .mode-icon{color:var(--accent)}
+.cards-three i,.cards-four i{border-radius:2px;background:#2E2541}
+.cards-three i:nth-child(3),.cards-four i:nth-child(4){box-shadow:inset 0 0 0 2px #2E2541,inset 0 0 0 3px #FFFFFF26}
+/* The score plate uses understated metal rails and large cabinet numerals. */
+.game-status{
+  border:1px solid var(--deco-rail);border-radius:4px;
+  background:#181528;
+  box-shadow:0 4px 0 #0C0D1C,inset 0 0 0 3px #301F36;
+}
+.game-status>div{border-color:#4A354F;position:relative}
+.game-status>div::after{content:"";position:absolute;top:11px;left:0;width:1px;height:12px;background:#D49A8360}
+.game-status>div:first-child::after{display:none}
+.game-status span{color:#D6BFAE;letter-spacing:.085em}
+.game-status strong{color:#FFEECF;font-family:var(--counter);letter-spacing:.035em;text-shadow:1px 1px 0 #8E5D67}
+.game-status>div:nth-child(4) strong,.game-status>div:last-child strong{color:var(--accent);text-shadow:1px 1px 0 #357775}
+.gameplay>section,.board-panel,.secondary-details{
+  border-radius:5px;
+  box-shadow:0 4px 0 #0B0B1A,inset 0 0 0 3px #171426;
+}
+.gameplay>.recommendation-panel{
+  background:
+    linear-gradient(#9E7180,#9E7180) 7px 7px/21px 1px no-repeat,
+    linear-gradient(#9E7180,#9E7180) 7px 7px/1px 21px no-repeat,
+    linear-gradient(#9E7180,#9E7180) calc(100% - 7px) calc(100% - 7px)/21px 1px no-repeat,
+    linear-gradient(#9E7180,#9E7180) calc(100% - 7px) calc(100% - 7px)/1px 21px no-repeat,
+    linear-gradient(155deg,#39243E,#241F37 74%);
+  border-color:#906780;
+}
+.recommendation-panel::before{
+  width:118px;height:102px;right:23px;top:10px;opacity:.22;border-radius:50%;
+  background:
+    repeating-linear-gradient(to bottom,transparent 0 8px,#38223D 8px 11px) 0 40px/100% 62px no-repeat,
+    linear-gradient(180deg,#FFD19B 6%,var(--peach) 40%,var(--coral) 95%);
+  mask-image:none;
+}
+.recommendation-panel::after{
+  left:28px;right:28px;height:2px;
+  background:linear-gradient(90deg,#ECA28B,var(--coral) 40%,#E6B292 71%,#43E8D8);
+}
+.gameplay>.entry-panel{
+  background-color:#211D34;
+  background-image:linear-gradient(#765973,#765973) 7px 7px/19px 1px no-repeat,
+    linear-gradient(#765973,#765973) 7px 7px/1px 19px no-repeat,
+    linear-gradient(#765973,#765973) calc(100% - 7px) calc(100% - 7px)/19px 1px no-repeat,
+    linear-gradient(#765973,#765973) calc(100% - 7px) calc(100% - 7px)/1px 19px no-repeat;
+  border-color:#72536F;
+}
+.panel-heading h2,.entry-panel .panel-heading h2,.feedback-title h3{
+  font-family:var(--display);font-size:1.55rem;font-weight:700;letter-spacing:.035em;line-height:1.15;
+}
+.panel-heading .stage-label,.feedback-title .stage-label{
+  font-family:var(--font);font-size:.72rem;letter-spacing:.13em;display:flex;align-items:center;gap:9px;color:var(--peach);
+}
+.panel-heading .stage-label::after,.feedback-title .stage-label::after{
+  content:"";height:1px;flex:1;max-width:56px;background:linear-gradient(90deg,currentColor,transparent);opacity:.72;
+}
+.entry-panel .stage-label{color:#D7B9EB}
+.feedback-title .stage-label{color:var(--accent)}
+.best-number>strong,.success-box strong{color:var(--cream);text-shadow:2px 2px 0 #D8739E,4px 4px 0 #63364F;letter-spacing:-.012em}
+.best-number .rec-tag{color:var(--peach)}
+.best-details>div,.seq-rec-meta>span{border-left-color:#B07C87}
+.alt-title{color:#DEBBAC;font-size:.8rem;letter-spacing:.065em}
+.option-row{border-bottom-color:#7C596A66}
+.option-number{color:#FFE9CB;text-shadow:1px 1px 0 #92576E}
+.use-button{
+  border-radius:3px;color:#122A2D;background:#61E9D6;border-color:#B7F6DF;
+  box-shadow:0 4px 0 #227C79,inset 0 0 0 2px #61E9D6,inset 0 0 0 3px #277E7966;
+}
+.use-button:hover:not(:disabled){background:#A0F2E0;box-shadow:0 4px 0 #227C79,inset 0 0 0 2px #A0F2E0,inset 0 0 0 3px #277E7966}
+.use-button:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #227C79}
+.use-button.is-ready:disabled{background:#263A3D;border-color:#589C92;box-shadow:inset 0 0 0 2px #1C2831;color:#A0F2D7}
+.option-action{border-radius:3px;border-color:#897081;background:#2C233C;color:var(--accent);box-shadow:0 2px 0 #171325}
+.text-button{border-radius:3px}
+/* Printed vintage cards: cream stock, decorative double-rule and split-colour pips. */
+.num-card,.seq-rec-card,.sequence4-workspace .seq-rec-card{
+  font-family:var(--card-display);font-weight:700;font-variant-numeric:lining-nums tabular-nums;
+  border-radius:5px;border-color:#AC826F;
+  background-color:var(--cream);
+  background-image:repeating-linear-gradient(135deg,transparent 0 9px,#8D5A6A07 9px 10px);
+  box-shadow:0 5px 0 #121020,0 6px 0 #7C5260,inset 0 0 0 3px var(--cream),inset 0 0 0 4px #AC806C;
+}
+.num-card{box-shadow:0 3px 0 #111021,0 4px 0 #855C69,inset 0 0 0 3px var(--cream),inset 0 0 0 4px #AC806C}
+.seq-rec-card,.sequence4-workspace .seq-rec-card{
+  background-image:
+    radial-gradient(ellipse at 50% 50%,#FFEDCB 0 30%,transparent 66%),
+    repeating-conic-gradient(from 0deg at 50% 50%,#98687510 0deg 1deg,transparent 1deg 30deg);
+  box-shadow:0 5px 0 #0B0B19,0 6px 0 #855C69,inset 0 0 0 5px var(--cream),inset 0 0 0 6px #A07469,inset 0 0 0 9px var(--cream),inset 0 0 0 10px #CBB29A;
+}
+.num-card::before,.seq-rec-card::before{background:#AC5975;transform:rotate(45deg);border:1px solid #8C425F}
+.num-card::after,.seq-rec-card::after{background:#247A72;border:1px solid #256D68}
+.seq-rec-card::before,.seq-rec-card::after{width:8px;height:8px;left:12px;top:12px}
+.seq-rec-card::after{left:auto;top:auto;right:12px;bottom:12px}
+.num-card.medium{background-color:var(--mid);background-image:repeating-linear-gradient(135deg,transparent 0 8px,#396D6810 8px 9px);border-color:#6B9C91;box-shadow:0 3px 0 #111021,0 4px 0 #5A7D72,inset 0 0 0 3px var(--mid),inset 0 0 0 4px #71968A}
+.num-card.rare{background-color:var(--q8);background-image:repeating-linear-gradient(135deg,transparent 0 8px,#96466A10 8px 9px);border-color:#C77A9A;box-shadow:0 3px 0 #111021,0 4px 0 #925B76,inset 0 0 0 3px var(--q8),inset 0 0 0 4px #B36D90}
+.seq-rec-card.blank,.sequence4-workspace .seq-rec-card.blank{background:#1C182E;border:1px dashed #957B9C;box-shadow:none}
+.seq-slot-label{color:#D8BCAF;font-weight:700;letter-spacing:.075em}
+/* Arcade-style keycaps, distinct from the printed recommendation cards. */
+.number-input input,.seq-inputs select{
+  background-color:#151528;background-image:repeating-linear-gradient(0deg,#FFFFFF04 0 1px,transparent 1px 5px);
+  border-color:#99758A;border-radius:4px;box-shadow:inset 0 0 0 3px #322138,inset 0 5px 0 #0D0C1B;color:var(--cream);
+}
+.number-buttons button,.pick-card{
+  background:#31283F;border-color:#8E768E;border-radius:4px;
+  box-shadow:0 3px 0 #111020,inset 0 1px 0 #D3A48C45;
+}
+.number-buttons button:hover:not(:disabled),.pick-card:hover:not(:disabled){background:#45364F;border-color:var(--accent)}
+.seq-inputs select:hover:not(:disabled),.number-input input:hover{border-color:var(--accent)}
+.seq-inputs select:focus,.number-input input:focus{border-color:var(--accent)}
+.seq-select-wrap::after{border-color:#E4BAAA}
+.feedback-title{border-top:1px solid #76566C;padding-top:14px}
+.feedback-btn{border-radius:4px}
+.feedback-btn:not(:disabled){
+  border-color:color-mix(in srgb,currentColor 65%,#2B233D);
+  background:linear-gradient(180deg,color-mix(in srgb,currentColor 16%,#2A233C),color-mix(in srgb,currentColor 5%,#2A233C));
+  box-shadow:0 3px 0 #10101D,inset 0 1px 0 #FFFFFF1C,inset 0 -3px 0 #00000030;
+}
+.feedback-btn:hover:not(:disabled){border-color:currentColor;background:color-mix(in srgb,currentColor 20%,#2A233C);box-shadow:0 3px 0 #10101D,inset 0 1px 0 #FFFFFF28}
+.feedback-btn:active:not(:disabled){transform:translateY(3px);box-shadow:none}
+.feedback-btn:disabled{background:#201B30;border-color:#67526F;color:#B0A0BC;box-shadow:none}
+.feedback-btn:disabled small{color:#B0A0BC}
+.seq-feedback .feedback-btn>strong{font-size:1.58rem;letter-spacing:.045em}
+.sequence4-workspace .seq-feedback .feedback-btn>strong{font-size:1.42rem}
+.board-panel,.secondary-details{background:#1E192F;border-color:#785A71}
+.board-header h2,.secondary-details details>summary{color:var(--cream)}
+.board-header strong{font-family:var(--counter);letter-spacing:.05em;text-shadow:1px 1px 0 #296C68}
+.meter{border-radius:1px;border:1px solid #74596D;background:#31283F;height:10px}
+.meter>div{background:linear-gradient(90deg,#42E5CE,#ABEAD0)}
+.meter::after{background:repeating-linear-gradient(90deg,transparent 0 calc(5% - 2px),#211B34 calc(5% - 2px) 5%)}
+.cell{border-radius:2px;background:#30283F;border-color:#654F71;color:var(--cream)}
+.cell.eliminated{background:#201A2F;border-color:#43334D;color:#A390AD}
+.cell.previous{color:#FFB2D1;border-color:#FF83BE}
+.cell.found{background:#243B3D;border-color:var(--accent);color:#A4F6D9}
+.legend-box{border-color:#9D7FA0;background:#30283F;border-radius:2px}
+.legend-box.eliminated{background:#201A2F;border-color:#67526F}
+.legend-box.confirmed{background:#243B3D;border-color:var(--accent)}
+.history-table th{color:#D3B9B5}
+.history-table .guess-history{font-family:var(--counter);letter-spacing:.035em}
+.seq-candidate{border-color:#664D68;background:#2D243A}
+.success-box strong{color:var(--accent);text-shadow:2px 2px 0 #266F6B}
 /* Adapt the same components at laptop, tablet and mobile sizes. */
 @media(max-width:1100px){
   .shell{width:calc(100% - 40px)}
@@ -264,8 +462,10 @@ button{transition:background var(--speed),border-color var(--speed),color var(--
   .header{grid-template-areas:"brand toolbar" "switch switch";gap:12px;padding:14px 0 0;margin-bottom:12px}
   .header:has(#hot-toolbar:not([hidden])){grid-template-areas:"brand brand" "switch switch" "toolbar toolbar"}
   .brand{gap:7px}
-  .brand-mark{flex-basis:49px;width:49px;transform:scale(.85);transform-origin:left center;margin-right:-6px;border:0}
+  .brand-mark{flex-basis:51px;width:51px;height:56px;transform:scale(.76);transform-origin:left center;margin-right:-4px;border:0}
+  .brand-mark::before{inset:4px -7px 0 2px}
   .header .brand h1{font-size:1.46rem;gap:4px;line-height:1.05}
+  .brand h1 span{letter-spacing:.045em}
   .brand p{font-size:.65rem;margin-top:5px;letter-spacing:.055em}
   .toolbar{gap:7px}
   .secondary{font-size:.8rem;padding:8px 10px}
@@ -274,7 +474,7 @@ button{transition:background var(--speed),border-color var(--speed),color var(--
   .mode-icon{grid-column:1;grid-row:1;transform:scale(.72);height:40px;width:40px}
   .game-switch-name{font-size:.75rem;grid-column:1;grid-row:2;align-self:center;line-height:1.16}
   .game-switch-subtitle{font-size:.69rem;grid-column:1;grid-row:3;line-height:1.15;align-self:center}
-  .game-switch button::after{left:6px;right:6px}
+  .game-switch button::after{left:6px;right:6px;bottom:3px;height:2px}
   .game-status{grid-template-columns:repeat(3,minmax(0,1fr))}
   .game-status>div{padding:8px 9px;gap:2px;border-bottom:1px solid var(--line)}
   .game-status>div:nth-child(3){border-right:0}
@@ -286,9 +486,9 @@ button{transition:background var(--speed),border-color var(--speed),color var(--
   .workspace{gap:12px}
   .gameplay>section{padding:15px}
   .panel-heading,.entry-panel .panel-heading{margin-bottom:12px}
-  .panel-heading h2{font-size:1.13rem}
-  .entry-panel .panel-heading h2{font-size:1.05rem}
-  .stage-label{font-size:.69rem;letter-spacing:.08em}
+  .panel-heading h2{font-size:1.3rem}
+  .entry-panel .panel-heading h2{font-size:1.18rem}
+  .panel-heading .stage-label,.feedback-title .stage-label{font-size:.69rem;letter-spacing:.08em}
   .recommendation-panel::before{right:11px;top:8px;transform:scale(.75);transform-origin:top right}
   .best-number>strong{font-size:4.4rem}
   .best-number{gap:9px}
@@ -303,11 +503,14 @@ button{transition:background var(--speed),border-color var(--speed),color var(--
   .option-info strong{font-size:.72rem}
   .option-action{font-size:.75rem;min-height:44px}
   .num-card{width:34px;min-width:34px;height:48px;font-size:1.5rem}
-  .num-card::before,.num-card::after{width:4px;height:4px}
+  .num-card::before,.num-card::after{width:4px;height:4px;left:6px;top:6px}
+  .num-card::after{right:6px;bottom:6px;left:auto;top:auto}
   .card-combo{min-height:48px;gap:6px}
   .seq-rec-cards,.sequence4-workspace .seq-rec-cards{gap:8px;max-width:100%}
   .seq-rec-card,.sequence4-workspace .seq-rec-card{height:105px;font-size:3.65rem}
-  .sequence4-workspace .seq-rec-card{font-size:3.1rem}
+  .sequence4-workspace .seq-rec-card{font-size:2.8rem}
+  .seq-rec-card::before,.seq-rec-card::after{width:6px;height:6px;left:10px;top:10px}
+  .seq-rec-card::after{right:10px;bottom:10px;left:auto;top:auto}
   .seq-slot-label{font-size:.64rem;letter-spacing:.01em}
   .seq-rec-meta>span{font-size:.78rem}
   .entry{grid-template-columns:minmax(112px,.86fr) minmax(0,1.14fr);gap:11px}
@@ -315,6 +518,7 @@ button{transition:background var(--speed),border-color var(--speed),color var(--
   .number-buttons button{height:44px;width:44px}
   .seq-inputs{gap:7px}
   .seq-inputs select,.sequence4-workspace .seq-inputs select{font-size:2.7rem;min-height:76px}
+  .sequence4-workspace .seq-inputs select{font-size:2.2rem;padding:3px 11px}
   .seq-feedback .feedback-btn{min-height:69px}
   .seq-feedback .feedback-btn>strong{font-size:1.4rem}
   .sequence4-workspace .seq-feedback .feedback-btn>strong{font-size:1.38rem}

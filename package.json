@@ -1,8 +1,8 @@
 {
   "name": "praels-wisdom-coach",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
-  "description": "Miami '86 — a four-game card strategy companion.",
+  "description": "A vintage Miami Art Deco four-game card strategy companion.",
   "scripts": {
     "test": "node tests/ui.test.cjs"
   }
